@@ -12,6 +12,11 @@ const envSchema = z
     JWT_SECRET: z.string().min(32),
     /** The OAuth key and clients, to connect services and act with their tokens. */
     ...oauthEnvShape,
+    /**
+     * Secret of the GitHub App's webhook: GitHub signs each delivery with it
+     * (`X-Hub-Signature-256`), and the API refuses what it didn't sign.
+     */
+    GITHUB_WEBHOOK_SECRET: z.string().min(16),
     /** Public origin of this API, used in the OAuth redirect URIs given to providers. */
     API_URL: z
       .url()

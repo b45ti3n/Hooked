@@ -4,6 +4,10 @@
  * into a header, so it must be one line.
  */
 
+import { optionalText } from '../params.js';
+
+export { optionalText, requiredText, toInteger } from '../params.js';
+
 export const DISCORD_API = 'https://discord.com/api/v10';
 
 /** Who a request acts as: the AREA bot, or the workflow owner with their OAuth token. */
@@ -97,32 +101,6 @@ export function optionalSnowflake(
     : toSnowflake(name, value);
 }
 
-/** Text, at most `max` characters; `undefined` when absent or empty. */
-export function optionalText(
-  name: string,
-  value: unknown,
-  max: number,
-): string | undefined {
-  if (value === undefined || value === '') return undefined;
-  if (typeof value !== 'string') throw new Error(`${name} must be a string`);
-  if (value.length > max) {
-    throw new Error(`${name} must be at most ${max} characters`);
-  }
-  return value;
-}
-
-export function requiredText(
-  name: string,
-  value: unknown,
-  max: number,
-): string {
-  const text = optionalText(name, value, max);
-  if (text === undefined || text.trim() === '') {
-    throw new Error(`${name} must be a non-empty string`);
-  }
-  return text;
-}
-
 /** A reason for the audit log: it goes into a header, so a single line. */
 export function optionalReason(value: unknown): string | undefined {
   const reason = optionalText('reason', value, 512);
@@ -130,25 +108,4 @@ export function optionalReason(value: unknown): string | undefined {
     throw new Error('reason must be a single line');
   }
   return reason;
-}
-
-/** An integer between `min` and `max`. A string of digits counts: templates render text. */
-export function toInteger(
-  name: string,
-  value: unknown,
-  { min, max }: { min: number; max: number },
-): number {
-  const number =
-    typeof value === 'string' && /^-?\d+$/.test(value.trim())
-      ? Number(value)
-      : value;
-  if (
-    typeof number !== 'number' ||
-    !Number.isInteger(number) ||
-    number < min ||
-    number > max
-  ) {
-    throw new Error(`${name} must be an integer from ${min} to ${max}`);
-  }
-  return number;
 }

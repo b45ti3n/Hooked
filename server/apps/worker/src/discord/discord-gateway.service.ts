@@ -7,6 +7,7 @@ import {
   toPushEvents,
   VoiceStates,
 } from '@app/connectors';
+import { type DispatchMatch, EventDispatcher } from '@app/events';
 import { REST } from '@discordjs/rest';
 import { WebSocketManager, WebSocketShardEvents } from '@discordjs/ws';
 import {
@@ -19,10 +20,6 @@ import { ConfigService } from '@nestjs/config';
 import type { GatewayDispatchPayload } from 'discord-api-types/v10';
 import pg from 'pg';
 import type { WorkerEnv } from '../config/env.js';
-import {
-  type DispatchMatch,
-  EventDispatcher,
-} from '../triggers/event-dispatcher.js';
 import { DiscordCommandSync } from './discord-commands.sync.js';
 
 /** Held by the worker connected to the Gateway: one connection for all the workers. */

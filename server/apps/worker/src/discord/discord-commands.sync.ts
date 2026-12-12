@@ -9,12 +9,12 @@ import {
   workflows,
   workflowTriggers,
 } from '@app/database';
+import { EventDispatcher } from '@app/events';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import { and, eq } from 'drizzle-orm';
 import type { WorkerEnv } from '../config/env.js';
-import { EventDispatcher } from '../triggers/event-dispatcher.js';
 
 export const COMMAND_SYNC_INTERVAL_MS = 60_000;
 const DISCORD_TIMEOUT_MS = 10_000;

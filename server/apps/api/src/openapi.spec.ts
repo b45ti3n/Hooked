@@ -28,6 +28,10 @@ describe('OpenAPI description', () => {
     vi.stubEnv('DISCORD_CLIENT_ID', 'openapi-discord-client-id');
     vi.stubEnv('DISCORD_CLIENT_SECRET', 'openapi-discord-client-secret');
     vi.stubEnv('DISCORD_BOT_TOKEN', 'openapi-discord-bot-token');
+    vi.stubEnv('GITHUB_CLIENT_ID', 'openapi-github-client-id');
+    vi.stubEnv('GITHUB_CLIENT_SECRET', 'openapi-github-client-secret');
+    vi.stubEnv('GITHUB_APP_SLUG', 'openapi-area');
+    vi.stubEnv('GITHUB_WEBHOOK_SECRET', 'openapi-github-webhook-secret');
     vi.stubEnv('WEB_URL', 'http://localhost:8081');
     vi.stubEnv('MAIL_FROM', 'AREA <no-reply@localhost>');
     vi.stubEnv('SMTP_URL', undefined);

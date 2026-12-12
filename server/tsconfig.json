@@ -41,6 +41,12 @@
       "@app/engine/*": [
         "./libs/engine/src/*"
       ],
+      "@app/events": [
+        "./libs/events/src/index.ts"
+      ],
+      "@app/events/*": [
+        "./libs/events/src/*"
+      ],
       "@app/oauth": [
         "./libs/oauth/src/index.ts"
       ],

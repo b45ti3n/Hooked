@@ -80,7 +80,7 @@ describe('GoogleOAuthClient', () => {
       refresh: () => google.refresh('r'),
       exchangeCode: () => google.exchangeCode('c', 'v', 'http://cb'),
       fetchAccountLabel: () => google.fetchAccountLabel('access'),
-      revoke: () => google.revoke('t'),
+      revoke: () => google.revoke({ accessToken: 't' }),
     };
 
     it.each(Object.entries(calls))(
@@ -144,10 +144,13 @@ describe('GoogleOAuthClient', () => {
     });
   });
 
-  it('revokes a token', async () => {
+  it('revokes the refresh token, which ends the access tokens too', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
 
-    await google.revoke('the-token');
+    await google.revoke({
+      accessToken: 'the-access',
+      refreshToken: 'the-token',
+    });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://oauth2.googleapis.com/revoke');
@@ -158,7 +161,7 @@ describe('GoogleOAuthClient', () => {
   it("throws Google's error code when it refuses to revoke", async () => {
     fetchMock.mockResolvedValue(answer(400, { error: 'invalid_token' }));
 
-    await expect(google.revoke('gone')).rejects.toMatchObject({
+    await expect(google.revoke({ accessToken: 'gone' })).rejects.toMatchObject({
       code: 'invalid_token',
     });
   });

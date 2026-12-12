@@ -6,6 +6,7 @@ import {
   type OAuthProvider,
   OAuthProviderError,
   type OAuthTokens,
+  type StoredTokens,
 } from '../oauth-provider.js';
 import { GOOGLE_OAUTH } from './google.oauth.js';
 
@@ -73,7 +74,9 @@ export class GoogleOAuthClient implements OAuthProvider {
     return body.email;
   }
 
-  async revoke(token: string): Promise<void> {
+  /** Revoking the refresh token also ends the access tokens made with it. */
+  async revoke(tokens: StoredTokens): Promise<void> {
+    const token = tokens.refreshToken ?? tokens.accessToken;
     const response = await this.send(GOOGLE_OAUTH.revokeUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

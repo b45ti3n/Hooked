@@ -115,7 +115,7 @@ Changing the schema is explained in [docs/data-model.md](docs/data-model.md#chan
 
 ### Connecting Gmail
 
-The server needs a Google OAuth client, a Discord application and a key to encrypt the users' tokens. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_BOT_TOKEN` in `.env`: without them it does not start. Ask the team for them, or create them as explained in [docs/oauth.md](docs/oauth.md#setting-up-google) and [docs/oauth.md](docs/oauth.md#setting-up-discord).
+The server needs a Google OAuth client, a Discord application, a GitHub App and a key to encrypt the users' tokens. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_SLUG` and `GITHUB_WEBHOOK_SECRET` in `.env`: without them it does not start. Ask the team for them, or create them as explained in [docs/oauth.md](docs/oauth.md#setting-up-google), [docs/oauth.md](docs/oauth.md#setting-up-discord) and [docs/oauth.md](docs/oauth.md#setting-up-github).
 
 ### Emails in development
 

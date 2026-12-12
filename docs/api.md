@@ -945,11 +945,15 @@ The run, with the same fields as in the list, the trigger payload and the result
 
 ### `POST /webhooks/{serviceId}` — signed by the service
 
-For services that push events instead of being polled (for example GitHub). The server checks the service's signature header (`X-Hub-Signature-256` for GitHub) with the secret it chose when it registered the webhook, records the event in `hook_events` (so a redelivery is ignored), and answers `202` quickly. The run happens in the worker.
+For services that push events instead of being polled: GitHub, whose App sends the webhooks of every repository it is installed on here (`serviceId` = `github`). Public: the service's signature authenticates the call, not a token.
 
-`401` if the signature is missing or wrong, `404` if the service does not use webhooks.
+1. The body is read as raw bytes, up to 25 MB (GitHub's limit; the other routes keep the JSON parser's 100 kB), and checked against `X-Hub-Signature-256`, the HMAC-SHA256 of the body with `GITHUB_WEBHOOK_SECRET`, before it is parsed.
+2. The delivery (`X-GitHub-Event`) becomes events for the workflows whose trigger listens to it in its repository, and whose owner may see that repository ([connectors.md](connectors.md#github)).
+3. Each event is recorded in `hook_events` under `delivery:<X-GitHub-Delivery>` (so a redelivery is ignored), and its runs are queued. The runs happen in the worker.
 
-Not built: no Action needs it yet. Discord pushes its events over its Gateway, a websocket the worker opens, not to this route ([worker.md](worker.md#pushed-actions-discord)).
+`202 { "queued": 1 }`: how many runs the delivery started (`0` for a `ping`, a delivery no workflow listens to, or one already received). `400 bad_request` without `X-GitHub-Event` or `X-GitHub-Delivery`, or for a body that isn't JSON (the webhook's content type must be `application/json`); `401 invalid_signature` if the signature is missing or wrong; `404` if the service sends no webhooks; `413 payload_too_large` over 25 MB.
+
+Discord doesn't use this route: it pushes its events over its Gateway, a websocket the worker opens ([worker.md](worker.md#pushed-actions-discord)).
 
 ### `GET /api/health/live` and `GET /api/health/ready` (SYS-HEALTH)
 

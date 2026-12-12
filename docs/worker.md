@@ -13,7 +13,7 @@ Where the worker fits among the other components is in [architecture.md](archite
 
 A round still going when the next one is due makes that one skip, so rounds never pile up.
 
-Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
+Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). GitHub's events don't go through the worker: GitHub calls the API, which queues their runs the same way ([below](#pushed-actions-github)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
 
 ```mermaid
 flowchart LR
@@ -105,12 +105,26 @@ flowchart LR
 
 1. **One connection for all the workers.** The worker that takes a PostgreSQL advisory lock (`pg_try_advisory_lock`, on a connection of its own) connects; the others try again every 30 seconds, which only asks the database. A worker that dies loses its connection, so its lock, and another one takes over. With two connections, every event would arrive twice.
 2. **Each dispatch becomes `PushEvent`s** (`toPushEvents`, see [connectors.md](connectors.md#discord)), scoped by server. The bot's own messages and reactions are dropped. Who is in which voice channel is kept in memory, filled from the servers' state at each new session, to tell joining from leaving.
-3. **`EventDispatcher.dispatch`** (`triggers/event-dispatcher.ts`, the same for any service that pushes) takes the enabled workflows whose trigger is a Discord Action listening to the event's type, in its server (`params.guildId`). For each one whose owner may watch that server (`push.canWatch`, with the owner's token, kept 5 minutes) and whose filters match, it records the event in `hook_events` and queues a run, in one transaction. An event delivered twice (a resumed session replays the events it missed) has the same key, so it starts one run.
+3. **`EventDispatcher.dispatch`** (`server/libs/events/src/event-dispatcher.ts`, `@app/events`: the same for any service that pushes, in the worker and in the API) takes the enabled workflows whose trigger is a Discord Action listening to the event's type, in its server (`params.guildId`, case ignored). For each one whose filters match and whose owner may watch that server (`push.canWatch`, with the owner's token, kept 5 minutes; the owners of one event are checked together), it records the event in `hook_events` and queues a run, in one transaction. An event delivered twice (a resumed session replays the events it missed) has the same key, so it starts one run.
 4. **Interactions** (slash commands, button clicks) are answered right after, as Discord wants within 3 seconds: a slash command gets the `replyText` of the workflow it started, seen only by the member who used it (or "No workflow handles this command here."); a button gets a silent acknowledgement. An interaction already seen is not answered again.
 
 Discord does not keep events for later: what happens while no worker is connected (during a deployment) starts nothing, beyond what a resumed session replays.
 
 **Slash commands.** A server's commands are the `command` of every enabled `slash_command` workflow of that server whose owner manages it. When the Gateway is ready, then every minute, `DiscordCommandSync` compares them with what it last declared, and replaces a server's commands (`PUT /applications/{app}/guilds/{guild}/commands`) only when they changed: a quiet minute costs one query and no call to Discord.
+
+## Pushed Actions (GitHub)
+
+GitHub calls a URL instead of keeping a connection open: the AREA GitHub App sends the webhooks of every repository it is installed on to the **API**, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into a `PushEvent` scoped by repository (`toGitHubPushEvents`, see [connectors.md](connectors.md#github)), and calls the same `EventDispatcher`, which queues the runs; the worker claims and executes them like any other. The key is GitHub's delivery id, so a redelivery starts nothing. The API answers once the runs are queued: GitHub waits 10 seconds at most, so the owner checks have 5 seconds each, all at once.
+
+```mermaid
+flowchart LR
+  github[GitHub] -- "POST /webhooks/github<br/>X-Hub-Signature-256" --> api[API]
+  api -- toGitHubPushEvents --> connectors[libs/connectors]
+  api -- PushEvent --> dispatcher[EventDispatcher]
+  dispatcher -- "may the owner see the repository?<br/>(their token, kept 5 min)" --> githubApi[GitHub REST]
+  dispatcher -- "hook_events + pending run<br/>(one transaction)" --> runs[(runs)]
+  worker[Worker] -- claim --> runs
+```
 
 ## Stopping
 
@@ -151,11 +165,11 @@ Once an hour, the worker deletes:
 - `apps/worker/test/*.e2e-spec.ts`: the queue, the executor, the poller and the sweeper on the test database (`pnpm test:e2e`), with the real connectors and `fetch` replaced.
   `triggers.e2e-spec.ts` covers the scheduling and the deduplication: one run per due event, no run twice for the same event (even with an old cursor), a worker restarted in the middle that picks up where it left off, a workflow locked by another worker, disabled workflows, a failing poller.
   `discord-events.e2e-spec.ts` covers pushed events: one run per matching workflow, none twice for the same event, other servers and types, disabled workflows, owners who don't manage the server or aren't connected, interaction answers, and declaring slash commands.
+- `apps/api/test/webhooks.e2e-spec.ts` covers GitHub's deliveries through the API: one run per delivery, none for a redelivery, owners who can't see the repository or lack the access an Action needs, bad signatures, a body that isn't JSON, a push larger than the JSON parser's limit, and a `ping`.
 
 ## Not covered yet
 
 - `POST /workflows/{id}/test`. The API reads the runs the worker writes with `GET /runs` and `GET /runs/{runId}` ([api.md, section 9](api.md#9-runs)).
-- Actions pushed to an HTTP route (`POST /webhooks/{serviceId}`): Discord uses the Gateway instead.
 - Sharding the Gateway connection: one connection serves up to 2,500 servers.
 - Retries: a failed run stays `failed`.
 - Skipping blocked workflows: an enabled workflow whose service is not connected (`blockedBy`) still polls its trigger, and its runs fail at the node of that service.
