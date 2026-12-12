@@ -1,6 +1,24 @@
-import type { AuthService, Tokens } from './service';
+import { authErrorCode, type AuthService, type Tokens } from './service';
 
 type Listener = () => void;
+
+/** Runs `task` while no other tab of the app runs one. */
+export type RunExclusive = <T>(task: () => Promise<T>) => Promise<T>;
+
+const REFRESH_LOCK = 'area-refresh';
+
+/**
+ * One refresh at a time across every tab, with the Web Locks API (docs/api.md,
+ * `POST /auth/refresh`): two tabs presenting the same refresh token would look
+ * like a theft to the server, which would sign the user out everywhere. The
+ * cookie is read when the request leaves, so a tab that waited sends the token
+ * the previous one received. Without Web Locks, tasks run unguarded.
+ */
+function acrossTabs(): RunExclusive {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return (task) => task();
+  return async (task) => await locks.request(REFRESH_LOCK, task);
+}
 
 export interface Session {
   readonly service: AuthService;
@@ -9,7 +27,10 @@ export interface Session {
   login(email: string, password: string): Promise<void>;
   /** Finishes a "Sign in with…" flow with the one-time code. */
   completeProviderSignIn(code: string): Promise<void>;
-  /** Tries the refresh cookie once per page load. True if signed in. */
+  /**
+   * Tries the refresh cookie once per page load, again only after a failure
+   * that wasn't the server refusing the token. True if signed in.
+   */
   restore(): Promise<boolean>;
   /** Gets a new access token. False if the refresh token is gone. */
   refresh(): Promise<boolean>;
@@ -28,18 +49,23 @@ const HANDOFF_KEY = 'hooked.handoff';
  *   injected in the page cannot read it from there;
  * - the refresh token is an httpOnly cookie the browser sends to
  *   /auth/refresh, so after a reload `restore()` gets a new access token;
- * - concurrent refreshes share one request, because the server rotates the
- *   refresh token on every use and treats reuse as theft;
+ * - concurrent refreshes share one request, and tabs take turns, because the
+ *   server rotates the refresh token on every use and treats reuse as theft;
+ * - only a refused refresh token (`invalid_refresh_token`) signs the user out
+ *   for the page load; after a network error or a server error, the next
+ *   `restore()` tries again;
  * - before leaving for a provider's consent page, `keepForRedirect()` puts the
  *   access token in sessionStorage, and the next `restore()` takes it back
  *   and deletes it. Without it, coming back would need `/auth/refresh`.
  *
  * @param service The auth routes of the server.
  * @param storage Where the token waits during a redirect; this tab only.
+ * @param runExclusive Keeps refreshes of different tabs apart; tests pass their own.
  */
 export function createSession(
   service: AuthService,
   storage: Storage = sessionStorage,
+  runExclusive: RunExclusive = acrossTabs(),
 ): Session {
   let accessToken: string | null = null;
   let triedRestore = false;
@@ -52,14 +78,17 @@ export function createSession(
   };
 
   const refresh = () => {
-    refreshing ??= service
-      .refresh()
+    refreshing ??= runExclusive(() => service.refresh())
       .then((tokens) => {
         set(tokens);
         return true;
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         set(null);
+        // The cookie may still be good: let the next restore() try again.
+        if (authErrorCode(error) !== 'invalid_refresh_token') {
+          triedRestore = false;
+        }
         return false;
       })
       .finally(() => {
