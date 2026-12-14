@@ -63,31 +63,6 @@ function listener(
 const baseBranch = (params: Params, data: Data) =>
   sameIfSet(params, 'baseBranch', data.baseBranch);
 
-/** The order of severities, to keep alerts at or above a minimum. */
-const SEVERITIES = ['low', 'medium', 'high', 'critical'];
-
-/**
- * True when the alert's severity is at least `minSeverity`. Code scanning's `note`,
- * `warning` and `error` count as low, medium and high.
- */
-export function atLeast(params: Params, severity: unknown): boolean {
-  const minimum = filter(params, 'minSeverity');
-  if (minimum === undefined || minimum === 'any') return true;
-  const aliases: Record<string, string> = {
-    note: 'low',
-    warning: 'medium',
-    error: 'high',
-    moderate: 'medium',
-  };
-  const actual = typeof severity === 'string' ? severity : '';
-  return (
-    SEVERITIES.indexOf(aliases[actual] ?? actual) >= SEVERITIES.indexOf(minimum)
-  );
-}
-
-/** What a failed run concludes with, besides `failure`. */
-const FAILURES = new Set(['failure', 'timed_out', 'startup_failure']);
-
 export const githubListeners: Record<string, ActionListener> = {
   push: listener(E.push, (params, data) =>
     sameIfSet(params, 'branch', data.branch),
@@ -133,49 +108,8 @@ export const githubListeners: Record<string, ActionListener> = {
     );
   }),
 
-  release_published: listener(
-    E.releasePublished,
-    (params, data) =>
-      params.includePrereleases !== false || data.prerelease !== true,
-  ),
-
-  workflow_run_completed: listener(E.workflowRunCompleted, (params, data) => {
-    const workflow = filter(params, 'workflow');
-    if (
-      workflow !== undefined &&
-      workflow !== String(data.workflow).toLowerCase() &&
-      workflow !== String(data.workflowFile).toLowerCase()
-    ) {
-      return false;
-    }
-    if (!sameIfSet(params, 'branch', data.branch)) return false;
-    const conclusion = filter(params, 'conclusion');
-    if (conclusion === 'success') return data.conclusion === 'success';
-    if (conclusion === 'failure') return FAILURES.has(String(data.conclusion));
-    return true;
-  }),
-
   repo_starred: listener(E.starred),
   repo_forked: listener(E.forked),
-
-  deployment_status: listener(
-    E.deploymentStatus,
-    (params, data) =>
-      choiceIfSet(params, 'state', data.state) &&
-      sameIfSet(params, 'environment', data.environment),
-  ),
-
-  dependabot_alert: listener(
-    E.dependabotAlert,
-    (params, data) => atLeast(params, data.severity),
-    'write',
-  ),
-  code_scanning_alert: listener(
-    E.codeScanningAlert,
-    (params, data) => atLeast(params, data.severity),
-    'write',
-  ),
-  secret_scanning_alert: listener(E.secretScanningAlert, undefined, 'admin'),
 
   discussion_created: listener(E.discussionCreated, (params, data) =>
     sameIfSet(params, 'category', data.category),

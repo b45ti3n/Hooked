@@ -57,7 +57,7 @@ describe('GitHub connector', () => {
   });
 
   describe('options', () => {
-    const { repos, workflows } = githubConnector.options!;
+    const { repos } = githubConnector.options!;
 
     it('lists the repositories of every installation the owner can see, page by page', async () => {
       const page = (n: number, prefix: string) =>
@@ -91,26 +91,6 @@ describe('GitHub connector', () => {
       expect(options[0]).toEqual({ value: 'me/r0', label: 'me/r0' });
       expect(options.map((o) => o.value)).toContain('octo-org/website');
       expect(options.at(-1)?.value).toBe('octo-org/website');
-    });
-
-    it('lists the workflows of a repository by file name, and needs the repository', async () => {
-      fetchMock.mockResolvedValue(
-        json(200, {
-          workflows: [
-            { name: 'Deploy', path: '.github/workflows/deploy.yml' },
-            { name: 'CI', path: '.github/workflows/ci.yml' },
-          ],
-        }),
-      );
-      await expect(
-        workflows({ repo: 'octo-org/website' }, context),
-      ).resolves.toEqual([
-        { value: 'ci.yml', label: 'CI' },
-        { value: 'deploy.yml', label: 'Deploy' },
-      ]);
-      await expect(workflows({}, context)).rejects.toMatchObject({
-        name: 'OptionsQueryError',
-      });
     });
   });
 });

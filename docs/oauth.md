@@ -157,19 +157,15 @@ One **GitHub App** serves the whole team: users authorize it (their user access 
 | Permission | Access | For |
 |---|---|---|
 | Metadata | Read | Required; stars, forks, the repository list |
-| Contents | Read and write | Push, branches, tags, releases, files, `create_branch`, `create_or_update_file`, `create_release`, `repository_dispatch`, merging |
+| Contents | Read and write | Push, branches, tags, files, `create_branch`, `create_or_update_file`, merging |
 | Issues | Read and write | Issue and comment Actions, `create_issue`, `comment`, labels, assignees |
 | Pull requests | Read and write | Pull request and review Actions, `create_pull_request`, `merge_pull_request`, `request_review` |
-| Actions | Read and write | `workflow_run_completed`, `dispatch_workflow`, the workflows list |
-| Deployments | Read | `deployment_status` |
 | Discussions | Read | `discussion_created` |
-| Dependabot alerts, Code scanning alerts, Secret scanning alerts | Read | The alert Actions |
-| Administration | Read and write | `create_repo`, `fork_repo`, `add_collaborator` |
+| Administration | Read and write | `create_repo`, `add_collaborator` |
 | Workflows | Read and write | `create_or_update_file` on a file under `.github/workflows/` |
-| Gists (Account) | Read and write | `create_gist` |
 | Starring (Account) | Read and write | `star_repo` |
 
-6. **Subscribe to events**: Push, Create, Delete, Pull request, Pull request review, Issues, Issue comment, Release, Workflow run, Star, Fork, Deployment status, Dependabot alert, Code scanning alert, Secret scanning alert, Discussion. An event left out never reaches AREA: its Action never fires.
+6. **Subscribe to events**: Push, Create, Delete, Pull request, Pull request review, Issues, Issue comment, Star, Fork, Discussion. An event left out never reaches AREA: its Action never fires.
 7. **Where can this GitHub App be installed?**: **Any account**, so every user can install it.
 8. Create the App, then **Generate a new client secret**, and fill `.env`:
 

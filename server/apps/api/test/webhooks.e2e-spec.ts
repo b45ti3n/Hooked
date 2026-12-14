@@ -165,29 +165,18 @@ describe('Webhooks (e2e)', () => {
     expect(await runsOf(workflowId)).toHaveLength(0);
   });
 
-  it('starts a secret scanning Action only for an admin of the repository', async () => {
-    const workflowId = await workflow('secret_scanning_alert', {
+  it('accepts an event no Action listens to, and starts nothing', async () => {
+    const workflowId = await workflow('issue_opened', {
       repo: 'octo-org/website',
     });
-    const alert = {
+    await deliver('secret_scanning_alert', {
       action: 'created',
       repository,
       alert: { number: 2, secret_type: 'github_personal_access_token' },
-    };
-    await deliver('secret_scanning_alert', alert)
+    })
       .expect(202)
       .expect({ queued: 0 });
-
-    permissions = { pull: true, push: true, admin: true };
-    await t.reset();
-    const adminWorkflow = await workflow('secret_scanning_alert', {
-      repo: 'octo-org/website',
-    });
-    await deliver('secret_scanning_alert', alert)
-      .expect(202)
-      .expect({ queued: 1 });
-    expect(await runsOf(adminWorkflow)).toHaveLength(1);
-    expect(workflowId).not.toBe(adminWorkflow);
+    expect(await runsOf(workflowId)).toHaveLength(0);
   });
 
   it('refuses a delivery that is not signed with the secret, before reading it', async () => {

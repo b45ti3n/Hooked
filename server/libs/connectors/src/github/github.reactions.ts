@@ -1,6 +1,5 @@
 import type { ReactionContext, ReactionHandler } from '../connector.types.js';
 import {
-  optionalJsonObject,
   optionalText,
   requiredText,
   toBoolean,
@@ -19,18 +18,17 @@ import {
   toLogin,
   toRefName,
   toRepo,
-  toWorkflow,
 } from './github.api.js';
 
 /**
  * The REActions. Each acts as the workflow's owner, with their GitHub App user access
  * token: GitHub only lets it do what both the owner and the App may do, in the
- * repositories the App is installed on (public ones can still be read, starred, forked).
+ * repositories the App is installed on (public ones can still be read and starred).
  */
 
 type Params = Record<string, unknown>;
 
-/** Longest issue, pull request, comment or release text GitHub takes. */
+/** Longest issue, pull request or comment text GitHub takes. */
 const MAX_BODY = 65_536;
 /** Longest title. */
 const MAX_TITLE = 256;
@@ -309,71 +307,6 @@ export const githubReactions: Record<string, ReactionHandler> = {
     };
   },
 
-  create_release: async (params, context) => {
-    const repo = repoOf(params);
-    const release = await call<{
-      id: number;
-      html_url: string;
-      tag_name: string;
-    }>(`${repo.path}/releases`, context, {
-      method: 'POST',
-      body: {
-        tag_name: toRefName('tag', params.tag),
-        target_commitish: optionalRefName('target', params.target),
-        name: optionalText('name', params.name, MAX_TITLE),
-        body: optionalText('body', params.body, MAX_BODY),
-        draft: toBoolean('draft', params.draft, false),
-        prerelease: toBoolean('prerelease', params.prerelease, false),
-        generate_release_notes: toBoolean(
-          'generateNotes',
-          params.generateNotes,
-          false,
-        ),
-      },
-    });
-    return {
-      releaseId: release.id,
-      tag: release.tag_name,
-      url: release.html_url,
-    };
-  },
-
-  /** Starts a workflow that has `on: workflow_dispatch`, on a branch or a tag. */
-  dispatch_workflow: async (params, context) => {
-    const repo = repoOf(params);
-    const workflow = toWorkflow('workflow', params.workflow);
-    const inputs = optionalJsonObject('inputs', params.inputs);
-    if (inputs && Object.keys(inputs).length > 25) {
-      throw new Error('inputs must have at most 25 keys');
-    }
-    const token = await context.accessToken();
-    const ref =
-      optionalRefName('ref', params.ref) ??
-      (await defaultBranch(repo, token, context.signal));
-    await githubFetch(
-      `${repo.path}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`,
-      token,
-      {
-        method: 'POST',
-        body: { ref, ...(inputs ? { inputs } : {}) },
-        signal: context.signal,
-      },
-    );
-    return { workflow, ref };
-  },
-
-  /** Sends a `repository_dispatch` event, which workflows can listen to. */
-  repository_dispatch: async (params, context) => {
-    const repo = repoOf(params);
-    const eventType = requiredText('eventType', params.eventType, 100).trim();
-    const payload = optionalJsonObject('payload', params.payload);
-    await call(`${repo.path}/dispatches`, context, {
-      method: 'POST',
-      body: { event_type: eventType, client_payload: payload ?? {} },
-    });
-    return { eventType };
-  },
-
   create_repo: async (params, context) => {
     const name = requiredText('name', params.name, 100).trim();
     if (
@@ -406,53 +339,6 @@ export const githubReactions: Record<string, ReactionHandler> = {
       url: repo.html_url,
       cloneUrl: repo.clone_url,
     };
-  },
-
-  create_gist: async (params, context) => {
-    const filename = requiredText('filename', params.filename, 255).trim();
-    if (/[/\\]/.test(filename))
-      throw new Error('filename must not hold a slash');
-    const content = requiredText('content', params.content, MAX_FILE_BYTES);
-    const gist = await call<{ id: string; html_url: string }>(
-      '/gists',
-      context,
-      {
-        method: 'POST',
-        body: {
-          description: optionalText('description', params.description, 1000),
-          public: toBoolean('public', params.public, false),
-          files: { [filename]: { content } },
-        },
-      },
-    );
-    return { gistId: gist.id, url: gist.html_url };
-  },
-
-  /** Forks into the owner's account, or an organization. GitHub makes it in the background. */
-  fork_repo: async (params, context) => {
-    const repo = repoOf(params);
-    const organization = optionalLogin('organization', params.organization);
-    const name = optionalText('name', params.name, 100);
-    if (name !== undefined && !/^[A-Za-z0-9._-]{1,100}$/.test(name)) {
-      throw new Error('name may only hold letters, digits, ., - and _');
-    }
-    const fork = await call<{ full_name: string; html_url: string }>(
-      `${repo.path}/forks`,
-      context,
-      {
-        method: 'POST',
-        body: {
-          ...(organization ? { organization } : {}),
-          ...(name ? { name } : {}),
-          default_branch_only: toBoolean(
-            'defaultBranchOnly',
-            params.defaultBranchOnly,
-            true,
-          ),
-        },
-      },
-    );
-    return { repo: fork.full_name, url: fork.html_url };
   },
 
   star_repo: async (params, context) => {
