@@ -1,10 +1,10 @@
 # Data model
 
-Database: PostgreSQL. 14 tables, grouped in four stories.
+Database: PostgreSQL. 15 tables, grouped in four stories.
 
 | Story | Tables |
 |---|---|
-| Sign in to AREA | `users`, `user_credentials`, `email_verification_tokens`, `identities`, `refresh_tokens` |
+| Sign in to AREA | `users`, `user_credentials`, `email_verification_tokens`, `identities`, `refresh_tokens`, `login_codes` |
 | Connect a service | `connections`, `subscriptions`, `oauth_flows` |
 | Define an automation | `workflows`, `workflow_triggers` |
 | Run it | `hook_state`, `hook_events`, `runs`, `node_runs` |
@@ -15,6 +15,7 @@ erDiagram
   users ||--o{ email_verification_tokens : has
   users ||--o{ identities : has
   users ||--o{ refresh_tokens : has
+  users ||--o{ login_codes : has
   users ||--o{ connections : has
   users ||--o{ subscriptions : has
   connections |o--o| subscriptions : used_by
@@ -54,6 +55,12 @@ erDiagram
     uuid user_id FK
     uuid family_id
     text token_hash UK "SHA-256, hex"
+  }
+  login_codes {
+    text code_hash PK "SHA-256, hex"
+    uuid user_id FK
+    text client
+    timestamptz expires_at "60 seconds"
   }
   connections {
     uuid id PK
