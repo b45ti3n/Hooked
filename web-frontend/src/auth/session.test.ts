@@ -52,6 +52,67 @@ describe('session', () => {
     expect(service.refresh).toHaveBeenCalledOnce();
   });
 
+  it('refreshes inside the cross-tab lock', async () => {
+    const service = createFakeAuthService();
+    const order: string[] = [];
+    service.refresh.mockImplementation(() => {
+      order.push('refresh');
+      return Promise.resolve({ accessToken: 'access-1', expiresIn: 900 });
+    });
+    const runExclusive = async <T>(task: () => Promise<T>) => {
+      order.push('lock');
+      const result = await task();
+      order.push('unlock');
+      return result;
+    };
+    const session = createSession(service, sessionStorage, runExclusive);
+
+    expect(await session.restore()).toBe(true);
+    expect(order).toEqual(['lock', 'refresh', 'unlock']);
+  });
+
+  it('waits for another tab to finish its refresh before starting', async () => {
+    let releaseOtherTab!: () => void;
+    let held = Promise.resolve();
+    const runExclusive = async <T>(task: () => Promise<T>) => {
+      const previous = held;
+      let release!: () => void;
+      held = new Promise((resolve) => (release = resolve));
+      await previous;
+      try {
+        return await task();
+      } finally {
+        release();
+      }
+    };
+    void runExclusive(
+      () => new Promise<void>((resolve) => (releaseOtherTab = resolve)),
+    );
+    const service = createFakeAuthService();
+    const session = createSession(service, sessionStorage, runExclusive);
+
+    const restored = session.restore();
+    await Promise.resolve();
+    expect(service.refresh).not.toHaveBeenCalled();
+
+    releaseOtherTab();
+    expect(await restored).toBe(true);
+    expect(service.refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each(['network', 'not_connected', 'unknown'] as const)(
+    'tries the cookie again after a %s failure',
+    async (code) => {
+      const service = createFakeAuthService();
+      service.refresh.mockRejectedValueOnce(new AuthError(code));
+      const session = createSession(service);
+
+      expect(await session.restore()).toBe(false);
+      expect(await session.restore()).toBe(true);
+      expect(service.refresh).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('is signed out after a failed refresh', async () => {
     const service = createFakeAuthService({
       refresh: vi.fn<AuthService['refresh']>(() =>

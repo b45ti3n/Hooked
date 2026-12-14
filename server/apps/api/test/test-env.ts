@@ -34,6 +34,10 @@ export function loadTestEnv(): string {
   process.env.DISCORD_CLIENT_ID ??= 'test-discord-client-id';
   process.env.DISCORD_CLIENT_SECRET ??= 'test-discord-client-secret';
   process.env.DISCORD_BOT_TOKEN ??= 'test-discord-bot-token';
+  process.env.GITHUB_CLIENT_ID ??= 'test-github-client-id';
+  process.env.GITHUB_CLIENT_SECRET ??= 'test-github-client-secret';
+  process.env.GITHUB_APP_SLUG ??= 'area-test';
+  process.env.GITHUB_WEBHOOK_SECRET ??= 'test-github-webhook-secret';
   // The worker must not connect to Discord in tests.
   process.env.DISCORD_GATEWAY_ENABLED = 'false';
   return url;

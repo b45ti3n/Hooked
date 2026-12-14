@@ -1,0 +1,153 @@
+name: CD
+
+# Deploys main to the Azure VM once CI has passed on it: builds the images, pushes them
+# to GHCR, then pulls and restarts them on the VM over SSH. Setup: docs/deployment.md.
+#
+# workflow_run only fires for the version of this file on the default branch.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/b45ti3n/hooked
+  # The commit CI tested, or the one chosen when started by hand
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }}
+    if: github.repository == 'b45ti3n/Hooked' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - image: api
+            context: server
+            target: api
+          - image: worker
+            context: server
+            target: worker
+          - image: migrate
+            context: server
+            target: migrate
+          - image: web
+            context: web-frontend
+            target: runtime
+    steps:
+      - name: Check the deployment variables
+        if: vars.DEPLOY_HOST == '' || vars.DEPLOY_USER == ''
+        run: |
+          echo "::error::Set the DEPLOY_HOST and DEPLOY_USER variables (docs/deployment.md)"
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ env.SHA }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest
+          # Only the web image reads it: Vite inlines it in the bundle.
+          build-args: |
+            VITE_API_BASE_URL=https://${{ vars.DEPLOY_HOST }}/api/v1
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    name: Deploy to Azure
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_HOST }}
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+    steps:
+      - name: Checkout the stack
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.SHA }}
+          sparse-checkout: deploy
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vm
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+          EOF
+
+      - name: Copy the stack to the VM
+        run: scp deploy/docker-compose.yml deploy/Caddyfile vm:hooked/
+
+      - name: Log the VM in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | ssh vm "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+
+      - name: Pull the images and restart
+        run: |
+          ssh vm "bash -s -- '$SHA'" <<'EOF'
+          set -euo pipefail
+          # The token expires with this job: don't leave it on the VM.
+          trap 'docker logout ghcr.io > /dev/null' EXIT
+          cd ~/hooked
+          export IMAGE_TAG="$1"
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          EOF
+
+      - name: Check the API answers over HTTPS
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "https://$DEPLOY_HOST/api/health/live"

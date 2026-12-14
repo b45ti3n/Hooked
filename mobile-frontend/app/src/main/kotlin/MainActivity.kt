@@ -5,6 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 
 import HomePage
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.area.login.LoginPage
 import com.area.theme.HookedTheme
 
 class MainActivity : ComponentActivity() {
@@ -12,10 +17,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             HookedTheme {
-                HomePage()
+                var loggedIn by rememberSaveable{mutableStateOf(false)}
+
+                if (loggedIn) {
+                    HomePage({loggedIn = false})
+                } else {
+                    LoginPage(onLogin = {loggedIn = true})
+                }
             }
         }
     }
 }
-
-

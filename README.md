@@ -115,7 +115,7 @@ Changing the schema is explained in [docs/data-model.md](docs/data-model.md#chan
 
 ### Connecting Gmail
 
-The server needs a Google OAuth client, a Discord application and a key to encrypt the users' tokens. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_BOT_TOKEN` in `.env`: without them it does not start. Ask the team for them, or create them as explained in [docs/oauth.md](docs/oauth.md#setting-up-google) and [docs/oauth.md](docs/oauth.md#setting-up-discord).
+The server needs a Google OAuth client, a Discord application, a GitHub App and a key to encrypt the users' tokens. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_SLUG` and `GITHUB_WEBHOOK_SECRET` in `.env`: without them it does not start. Ask the team for them, or create them as explained in [docs/oauth.md](docs/oauth.md#setting-up-google), [docs/oauth.md](docs/oauth.md#setting-up-discord) and [docs/oauth.md](docs/oauth.md#setting-up-github).
 
 ### Emails in development
 
@@ -150,6 +150,7 @@ TODO: the features selected from the catalogue, with the owner of each one and w
 | [Connectors](docs/connectors.md) | Connector contract, lifecycle, rules, existing connectors, how to add one | Available |
 | [Worker](docs/worker.md) | How workflows run: the run queue, trigger polling (cursors kept across restarts, no duplicate runs), the engine, stuck runs | Available |
 | [OAuth2 connections](docs/oauth.md) | Connecting a service with OAuth2, token encryption, token refresh, Google setup | Available |
+| [Deployment](docs/deployment.md) | Production on an Azure VM, the CD workflow, secrets, operating and rolling back | Available |
 | `HOWTOCONTRIBUTE.md` | How to add a Service, an Action, a REAction or a workflow node | TODO |
 | Accessibility audit report | Method, tools, screens, findings (WCAG AA) | TODO |
 

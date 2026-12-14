@@ -36,9 +36,10 @@ export type ActionPoller = (
 ) => Promise<{ events: TriggerEvent[]; cursor: unknown }>;
 
 /**
- * An event the service pushed (a Discord Gateway dispatch…), turned into a flat shape by
- * its connector. `scope` routes it: it only reaches the workflows whose trigger has
- * `params[scopeParam] === scope` (a Discord server id).
+ * An event the service pushed (a Discord Gateway dispatch, a GitHub webhook…), turned into
+ * a flat shape by its connector. `scope` routes it: it only reaches the workflows whose
+ * trigger has `params[scopeParam]` equal to it, case ignored (a Discord server id, a GitHub
+ * repository). The connector gives it in lower case.
  */
 export interface PushEvent {
   /** What happened, such as `message_create`. Listeners subscribe to types. */
@@ -56,6 +57,11 @@ export interface PushEvent {
  */
 export interface ActionListener {
   events: readonly string[];
+  /**
+   * The access to the scope the owner needs, passed to `PushSource.canWatch`: what it means
+   * is the service's (GitHub: `write`, `admin`). Absent for the service's default.
+   */
+  access?: string;
   match(params: Record<string, unknown>, event: PushEvent): TriggerEvent | null;
 }
 
@@ -71,10 +77,15 @@ export interface PushSource {
   /** The trigger param compared with `PushEvent.scope`. */
   scopeParam: string;
   /**
-   * Whether the owner may watch `scope`: without it, anyone could read the events of a
-   * scope by naming it in a trigger.
+   * Whether the owner may watch `scope`, with the `access` an Action needs (its listener's,
+   * `undefined` for the default): without it, anyone could read the events of a scope by
+   * naming it in a trigger.
    */
-  canWatch(scope: string, context: OwnerContext): Promise<boolean>;
+  canWatch(
+    scope: string,
+    context: OwnerContext,
+    access?: string,
+  ): Promise<boolean>;
 }
 
 /** One choice for a param that names something in the user's account. */
@@ -95,8 +106,11 @@ export type OptionsProvider = (
 /** How the user connects a service with OAuth 2.0. */
 export interface ConnectorAuth {
   /** Who issues the tokens: an id of `@app/oauth`'s providers. */
-  provider: 'google' | 'discord';
-  /** What the Actions and REActions need. The connection is refused without all of them. */
+  provider: 'google' | 'discord' | 'github';
+  /**
+   * What the Actions and REActions need. The connection is refused without all of them.
+   * Empty for a GitHub App, whose permissions are set on the App, not asked for.
+   */
   scopes: string[];
 }
 

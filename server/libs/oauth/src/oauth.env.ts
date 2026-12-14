@@ -22,6 +22,14 @@ export const oauthEnvShape = {
   DISCORD_CLIENT_SECRET: z.string().min(1),
   /** Token of the application's bot: the Discord Actions and REActions act as it. */
   DISCORD_BOT_TOKEN: z.string().min(1),
+  /** OAuth client of the AREA GitHub App (its Client ID), used to connect GitHub. */
+  GITHUB_CLIENT_ID: z.string().min(1),
+  /** A client secret of that App. */
+  GITHUB_CLIENT_SECRET: z.string().min(1),
+  /** The App's slug, as in `https://github.com/apps/<slug>`: where users install it. */
+  GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, {
+    message: 'GITHUB_APP_SLUG must be the slug of the GitHub App',
+  }),
 };
 
 const oauthEnvSchema = z.object(oauthEnvShape);

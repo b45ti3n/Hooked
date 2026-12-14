@@ -17,6 +17,7 @@ import { UsersModule } from './modules/users/users.module.js';
 import { RunsModule } from './modules/runs/runs.module.js';
 import { WorkflowsModule } from './modules/workflows/workflows.module.js';
 import { ServicesModule } from './services/services.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { ServicesModule } from './services/services.module.js';
     WorkflowsModule,
     RunsModule,
     ServicesModule,
+    WebhooksModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: SchemaValidationPipe },

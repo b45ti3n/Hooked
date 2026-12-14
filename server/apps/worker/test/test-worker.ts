@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ConnectorsModule } from '@app/connectors';
 import { DatabaseModule } from '@app/database';
+import { EventDispatcher, EventsModule } from '@app/events';
 import { encrypt, OAuthModule, TOKEN_KEY_ID } from '@app/oauth';
 import { ConfigModule } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -11,7 +12,6 @@ import { DiscordCommandSync } from '../src/discord/discord-commands.sync.js';
 import { DiscordGateway } from '../src/discord/discord-gateway.service.js';
 import { RUN_EXECUTOR_OPTIONS, RunExecutor } from '../src/runs/run-executor.js';
 import { RunQueue } from '../src/runs/run-queue.js';
-import { EventDispatcher } from '../src/triggers/event-dispatcher.js';
 import { TriggerPoller } from '../src/triggers/trigger-poller.js';
 
 export interface TestWorker {
@@ -75,12 +75,12 @@ export async function createTestWorker(
       DatabaseModule.forRoot({ url }),
       ConnectorsModule,
       OAuthModule,
+      EventsModule,
     ],
     providers: [
       RunQueue,
       RunExecutor,
       TriggerPoller,
-      EventDispatcher,
       DiscordCommandSync,
       DiscordGateway,
       ExpiredRows,

@@ -1,6 +1,6 @@
 # Connecting services with OAuth2
 
-How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google) and Discord are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
+How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google), Discord and GitHub are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
 
 Code:
 - `server/apps/api/src/services/`: the routes (`GET /services`, authorize, callback, disconnect) and the `oauth_flows`.
@@ -12,9 +12,9 @@ Nothing in the routes names a service. For `{serviceId}`:
 
 1. The **catalogue** says whether the service needs a connection (`auth.type = oauth2`). An unknown service is `404`; one with `auth.type = none` is `409 no_auth_needed`.
 2. The service's **connector** says who issues the tokens and which scopes its REActions need (`auth: { provider: 'google', scopes: [...] }`, see [connectors.md](connectors.md#contract)).
-3. The **provider** (`OAuthProviders.get(provider)`: `GoogleOAuthClient`, `DiscordOAuthClient`) builds the consent URL, exchanges the code, refreshes, reads an account label and revokes. It adds its own identity scopes (`openid`, `userinfo.email` for Google, `identify` for Discord) to read the label.
+3. The **provider** (`OAuthProviders.get(provider)`: `GoogleOAuthClient`, `DiscordOAuthClient`, `GitHubOAuthClient`) builds the consent URL, exchanges the code, refreshes, reads an account label and revokes. It adds its own identity scopes (`openid`, `userinfo.email` for Google, `identify` for Discord, none for GitHub) to read the label. A provider may also have a `setupUrl`: where the web client goes after connecting, when something is left to do at the provider (installing the GitHub App).
 
-So connecting another Google service is a connector with `auth`, and a catalogue entry. Another provider (GitHub…) is a class implementing `OAuthProvider`, added to `OAuthProviders`.
+So connecting another Google service is a connector with `auth`, and a catalogue entry. Another provider is a class implementing `OAuthProvider`, added to `OAuthProviders`.
 
 ## Flow
 
@@ -94,7 +94,7 @@ Storing a refreshed token and setting `needs_reauth` only happen if the connecti
 
 ## Disconnecting
 
-`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant (the refresh token, or the access token when there is none; for Google, `POST https://oauth2.googleapis.com/revoke`). Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since AREA no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
+`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant, giving it both tokens: Google and Discord revoke the refresh token, or the access token when there is none (for Google, `POST https://oauth2.googleapis.com/revoke`); GitHub takes only an access token. Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since AREA no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
 
 ## Setting up Google
 
@@ -139,6 +139,52 @@ How it differs from Google:
 - Access tokens last 7 days and are refreshed like Google's. `prompt=consent` shows the consent page each time, so reconnecting can choose another server.
 - Revoking (`POST https://discord.com/api/oauth2/token/revoke`) ends the user's tokens; it does not remove the bot from their servers. They kick it in Discord.
 
+## Setting up GitHub
+
+One **GitHub App** serves the whole team: users authorize it (their user access token) and install it on their repositories, and it sends the webhooks of those repositories to the API. No App private key is needed: AREA always acts as the user, never as the App.
+
+1. In GitHub, **Settings → Developer settings → GitHub Apps → New GitHub App** (or an organization's).
+2. **Identifying and authorizing users**:
+   - **Callback URL**: `http://localhost:8080/api/v1/services/github/connection/callback` (`<API_URL>/api/v1/services/github/connection/callback`).
+   - Keep **Expire user authorization tokens** on (tokens last 8 hours and are refreshed like Google's).
+   - Leave **Request user authorization (OAuth) during installation** off: that flow comes back without the `state` the callback needs.
+3. **Post installation → Setup URL**: `http://localhost:8081/services?service=github&status=connected` (`<WEB_URL>/services?service=github&status=connected`), with **Redirect on update** on. This is where GitHub sends the user after installing the App.
+4. **Webhook**: active, **Webhook URL** `<API_URL>/api/v1/webhooks/github`, **Secret** from `openssl rand -hex 32`. GitHub must reach that URL: locally, use a [smee.io](https://smee.io) channel as the Webhook URL and forward it with `npx smee-client --url <channel> --target http://localhost:8080/api/v1/webhooks/github`, or a tunnel (`gh webhook forward` only forwards repository and organization webhooks, not an App's). The content type must be `application/json` (the default).
+5. **Permissions** (Repository unless said otherwise), for what the Actions read and the REActions do:
+
+| Permission | Access | For |
+|---|---|---|
+| Metadata | Read | Required; stars, forks, the repository list |
+| Contents | Read and write | Push, branches, tags, releases, files, `create_branch`, `create_or_update_file`, `create_release`, `repository_dispatch`, merging |
+| Issues | Read and write | Issue and comment Actions, `create_issue`, `comment`, labels, assignees |
+| Pull requests | Read and write | Pull request and review Actions, `create_pull_request`, `merge_pull_request`, `request_review` |
+| Actions | Read and write | `workflow_run_completed`, `dispatch_workflow`, the workflows list |
+| Deployments | Read | `deployment_status` |
+| Discussions | Read | `discussion_created` |
+| Dependabot alerts, Code scanning alerts, Secret scanning alerts | Read | The alert Actions |
+| Administration | Read and write | `create_repo`, `fork_repo`, `add_collaborator` |
+| Workflows | Read and write | `create_or_update_file` on a file under `.github/workflows/` |
+| Gists (Account) | Read and write | `create_gist` |
+| Starring (Account) | Read and write | `star_repo` |
+
+6. **Subscribe to events**: Push, Create, Delete, Pull request, Pull request review, Issues, Issue comment, Release, Workflow run, Star, Fork, Deployment status, Dependabot alert, Code scanning alert, Secret scanning alert, Discussion. An event left out never reaches AREA: its Action never fires.
+7. **Where can this GitHub App be installed?**: **Any account**, so every user can install it.
+8. Create the App, then **Generate a new client secret**, and fill `.env`:
+
+| Variable | Value |
+|---|---|
+| `GITHUB_CLIENT_ID` | The App's **Client ID** (`Iv23…`), not its App ID |
+| `GITHUB_CLIENT_SECRET` | From step 8. Share it privately, never in the repository |
+| `GITHUB_APP_SLUG` | The end of the App's public page, `https://github.com/apps/<slug>` |
+| `GITHUB_WEBHOOK_SECRET` | From step 4, at least 16 characters. The API only: it refuses a delivery GitHub didn't sign with it |
+
+How it differs from Google and Discord:
+
+- **No scopes.** A GitHub App's permissions are set in its settings: the consent page asks for none, the token's `scope` is empty, and the connector requires none. Changing the permissions asks each installation's owner to accept them on GitHub.
+- **Connecting, then installing.** The OAuth consent gives a user access token, which can only reach the repositories the App is installed on (and read public ones). After the callback, the API asks GitHub whether the user installed the App anywhere (`GET /user/installations`); when they haven't, the **web** client is sent to `https://github.com/apps/<slug>/installations/new` instead of the services page, and GitHub sends the user back to the Setup URL after installing. The mobile client goes back to the app, as before: a user who connects from mobile installs the App from that GitHub page. Installing on more repositories later is done on GitHub.
+- **Errors come with `200`.** GitHub answers a refused token request with `200` and an `error` field. A refresh token it no longer takes (`bad_refresh_token`) is treated as `invalid_grant`: the connection becomes `needs_reauth`.
+- **Revoking** deletes the grant (`DELETE https://api.github.com/applications/{client_id}/grant` with the client credentials), which ends every token of the user. GitHub takes only an access token, so an expired one is first renewed with the refresh token. The App stays installed on the repositories: the user uninstalls it on GitHub.
+
 ## Tests
 
 Unit tests replace Google with a fake (`fetch` stub or fake client) and the repositories with fakes, so they need neither network nor database:
@@ -146,11 +192,12 @@ Unit tests replace Google with a fake (`fetch` stub or fake client) and the repo
 - `token-cipher.spec.ts`: round trip, random IV, no clear text, tampered value, wrong key, bad format.
 - `google-oauth.client.spec.ts`: consent URL, refresh and code exchange requests, account email, revoke, Google's error code.
 - `discord-oauth.client.spec.ts`: the same for Discord, with the bot's scopes and permissions in the consent URL.
-- `services.service.spec.ts`: authorize, every callback outcome above, the services list, and disconnecting.
+- `github-oauth.client.spec.ts`: the same for GitHub: errors sent with `200`, `bad_refresh_token`, tokens that never expire, revoking with an expired access token, and the installation page.
+- `services.service.spec.ts`: authorize, every callback outcome above, the redirect to install the GitHub App (web only, skipped when the check fails), the services list, and disconnecting.
 - `apps/api/test/services.e2e-spec.ts`: the routes on the test database, with Google's revoke endpoint replaced.
 - `connection-tokens.spec.ts`: every refresh case above.
 
 ## Not covered yet
 
-- Other providers: Google and Discord are the only ones.
+- Other providers: Google, Discord and GitHub are the only ones.
 - Deleting expired `oauth_flows` rows that were never used.

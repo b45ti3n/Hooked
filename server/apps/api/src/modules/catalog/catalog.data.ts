@@ -7,6 +7,7 @@ import {
 import { GMAIL_ICON, TIMER_ICON } from './catalog.icons.js';
 import type { Catalog } from './catalog.types.js';
 import { DISCORD_SERVICE } from './services/discord.catalog.js';
+import { GITHUB_SERVICE } from './services/github.catalog.js';
 
 /**
  * Only what the server can run: every Action and REAction here has its code in
@@ -107,6 +108,7 @@ export const CATALOG: Catalog = {
       reactions: [],
     },
     DISCORD_SERVICE,
+    GITHUB_SERVICE,
     {
       id: 'gmail',
       name: 'Gmail',

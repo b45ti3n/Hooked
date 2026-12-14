@@ -11,6 +11,9 @@ const REQUIRED = {
   DISCORD_CLIENT_ID: 'discord-id',
   DISCORD_CLIENT_SECRET: 'discord-secret',
   DISCORD_BOT_TOKEN: 'bot-token',
+  GITHUB_CLIENT_ID: 'github-id',
+  GITHUB_CLIENT_SECRET: 'github-secret',
+  GITHUB_APP_SLUG: 'area-app',
 };
 
 describe('worker validateEnv', () => {
@@ -27,6 +30,9 @@ describe('worker validateEnv', () => {
       DISCORD_CLIENT_ID: 'discord-id',
       DISCORD_CLIENT_SECRET: 'discord-secret',
       DISCORD_BOT_TOKEN: 'bot-token',
+      GITHUB_CLIENT_ID: 'github-id',
+      GITHUB_CLIENT_SECRET: 'github-secret',
+      GITHUB_APP_SLUG: 'area-app',
     });
   });
 

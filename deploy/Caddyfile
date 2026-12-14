@@ -1,0 +1,18 @@
+# Reverse proxy of the production stack (deploy/docker-compose.yml), the only service
+# reachable from the internet. Caddy gets and renews the HTTPS certificate of $DOMAIN
+# by itself (Let's Encrypt), and redirects HTTP to HTTPS.
+#
+# The web client and the API share one origin: /api/* goes to the API, the rest to the
+# web client.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:8081
+	}
+}

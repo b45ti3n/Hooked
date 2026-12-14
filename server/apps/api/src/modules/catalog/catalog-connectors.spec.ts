@@ -250,6 +250,76 @@ describe('catalogue and connectors', () => {
       expect(check.valid).toBe(false);
     });
 
+    it('is valid with a GitHub trigger whose outputs feed GitHub reactions', () => {
+      const check = validate({
+        nodes: [
+          {
+            id: 'trigger',
+            type: 'trigger',
+            service: 'github',
+            action: 'workflow_run_completed',
+            params: {
+              repo: 'octo-org/website',
+              workflow: 'ci.yml',
+              branch: '',
+              conclusion: 'failure',
+            },
+          },
+          {
+            id: 'issue',
+            type: 'reaction',
+            service: 'github',
+            reaction: 'create_issue',
+            params: {
+              repo: '{{ trigger.repo }}',
+              title: '{{ trigger.workflow }} failed on {{ trigger.branch }}',
+              body: 'See {{ trigger.url }}',
+              labels: 'ci',
+            },
+          },
+          {
+            id: 'label',
+            type: 'reaction',
+            service: 'github',
+            reaction: 'add_labels',
+            params: {
+              repo: '{{ trigger.repo }}',
+              number: '{{ issue.number }}',
+              labels: 'urgent',
+            },
+          },
+        ],
+        edges: [
+          { from: 'trigger', to: 'issue' },
+          { from: 'issue', to: 'label' },
+        ],
+      });
+      expect(check).toMatchObject({ valid: true });
+    });
+
+    it('refuses a GitHub trigger on something that is not owner/name', () => {
+      const check = validate({
+        nodes: [
+          {
+            id: 'trigger',
+            type: 'trigger',
+            service: 'github',
+            action: 'push',
+            params: { repo: 'https://github.com/octo-org/website' },
+          },
+          {
+            id: 'star',
+            type: 'reaction',
+            service: 'github',
+            reaction: 'star_repo',
+            params: { repo: '{{ trigger.repo }}' },
+          },
+        ],
+        edges: [{ from: 'trigger', to: 'star' }],
+      });
+      expect(check.valid).toBe(false);
+    });
+
     it('refuses a time zone, a time or days that the schedule does not know', () => {
       for (const params of [
         { ...weekdays8am, timezone: 'Mars/Olympus' },

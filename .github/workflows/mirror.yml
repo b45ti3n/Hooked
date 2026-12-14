@@ -17,7 +17,7 @@ jobs:
   push-to-mirror:
     name: Sync ${{ github.event.workflow_run.head_branch }} to Mirror
     if: ${{ github.event.workflow_run.conclusion == 'success' &&
-      github.repository == 'b45ti3n/Area' }}
+      github.repository == 'b45ti3n/Hooked' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

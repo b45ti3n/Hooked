@@ -17,7 +17,7 @@ jobs:
   commitlint:
     name: Commitlint
     if: github.event_name == 'pull_request' &&
-      github.repository == 'b45ti3n/Area'
+      github.repository == 'b45ti3n/Hooked'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -30,7 +30,7 @@ jobs:
 
   lint-build-test:
     name: Lint, build & test (${{ matrix.project }})
-    if: github.repository == 'b45ti3n/Area'
+    if: github.repository == 'b45ti3n/Hooked'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -77,7 +77,7 @@ jobs:
 
   server-e2e:
     name: E2E tests (server)
-    if: github.repository == 'b45ti3n/Area'
+    if: github.repository == 'b45ti3n/Hooked'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -87,18 +87,18 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: area
-          POSTGRES_PASSWORD: area
-          POSTGRES_DB: area_test
+          POSTGRES_USER: hooked
+          POSTGRES_PASSWORD: hooked
+          POSTGRES_DB: hooked_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U area -d area_test"
+          --health-cmd "pg_isready -U hooked -d hooked_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql://area:area@localhost:5432/area_test
+      TEST_DATABASE_URL: postgresql://hooked:hooked@localhost:5432/hooked_test
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4

@@ -83,6 +83,7 @@ describe('Services (e2e)', () => {
       expect(response.body).toEqual([
         { id: 'timer', subscribed: false, connection: null },
         { id: 'discord', subscribed: false, connection: null },
+        { id: 'github', subscribed: false, connection: null },
         { id: 'gmail', subscribed: false, connection: null },
       ]);
     });

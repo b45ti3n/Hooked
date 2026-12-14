@@ -54,6 +54,16 @@ describe('ServicesService', () => {
     fetchAccountLabel: ReturnType<typeof vi.fn>;
     revoke: ReturnType<typeof vi.fn>;
   };
+  /** A provider with a setup left after connecting, as GitHub's App installation. */
+  let github: {
+    id: string;
+    identityScopes: readonly string[];
+    authorizationUrl: () => string;
+    exchangeCode: ReturnType<typeof vi.fn>;
+    fetchAccountLabel: ReturnType<typeof vi.fn>;
+    revoke: ReturnType<typeof vi.fn>;
+    setupUrl: ReturnType<typeof vi.fn>;
+  };
   let services: ServicesService;
 
   beforeEach(() => {
@@ -85,8 +95,25 @@ describe('ServicesService', () => {
       fetchAccountLabel: vi.fn(async () => 'me@example.com'),
       revoke: vi.fn(async () => undefined),
     };
+    github = {
+      id: 'github',
+      identityScopes: [],
+      authorizationUrl: () => 'https://github.com/login/oauth/authorize',
+      exchangeCode: vi.fn(async () => ({
+        accessToken: 'ghu_access',
+        refreshToken: 'ghr_refresh',
+        expiresAt: new Date(Date.now() + 8 * 3600 * 1000),
+        scopes: [],
+      })),
+      fetchAccountLabel: vi.fn(async () => 'octocat'),
+      revoke: vi.fn(async () => undefined),
+      setupUrl: vi.fn(
+        async () => 'https://github.com/apps/area-test/installations/new',
+      ),
+    };
     const providers = {
       get: (id: string) => {
+        if (id === 'github') return github;
         if (id !== 'google') throw new Error(`No OAuth provider ${id}`);
         return google;
       },
@@ -292,6 +319,63 @@ describe('ServicesService', () => {
     });
   });
 
+  describe('callback of a provider with a setup left (GitHub)', () => {
+    /**
+     * Starts connecting GitHub. The fake consent URL carries no state, so the callback
+     * takes the last flow whatever state it gets.
+     */
+    async function startGitHub(client: 'web' | 'mobile'): Promise<void> {
+      flows.consume.mockImplementation(async () => stored.pop());
+      await services.authorize('github', 'user-1', client);
+    }
+    it('saves the connection, then sends the web client to install the App', async () => {
+      await startGitHub('web');
+      await expect(
+        services.callback('github', { code: 'c', state: 'the-state' }),
+      ).resolves.toBe('https://github.com/apps/area-test/installations/new');
+      expect(github.setupUrl).toHaveBeenCalledWith('ghu_access');
+      expect(connections.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          serviceId: 'github',
+          accountLabel: 'octocat',
+        }),
+      );
+    });
+
+    it('goes back to the client when the App is already installed', async () => {
+      github.setupUrl.mockResolvedValue(undefined);
+      await startGitHub('web');
+      await expect(
+        services.callback('github', { code: 'c', state: 'the-state' }),
+      ).resolves.toBe(
+        'http://web.test/services?service=github&status=connected',
+      );
+    });
+
+    it('sends the mobile client back to the app, without asking', async () => {
+      await startGitHub('mobile');
+      await expect(
+        services.callback('github', { code: 'c', state: 'the-state' }),
+      ).resolves.toBe('area://services?service=github&status=connected');
+      expect(github.setupUrl).not.toHaveBeenCalled();
+    });
+
+    it('still connects when the setup check fails', async () => {
+      github.setupUrl.mockRejectedValue(new OAuthProviderError('http_502'));
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined);
+      await startGitHub('web');
+      await expect(
+        services.callback('github', { code: 'c', state: 'the-state' }),
+      ).resolves.toBe(
+        'http://web.test/services?service=github&status=connected',
+      );
+      expect(connections.save).toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+
   describe('callback for another service', () => {
     it('answers flow_expired for a service that needs no connection, or is unknown', async () => {
       for (const serviceId of ['timer', 'spotify']) {
@@ -348,6 +432,7 @@ describe('ServicesService', () => {
       await expect(services.list('user-1')).resolves.toEqual([
         { id: 'timer', subscribed: false, connection: null },
         { id: 'discord', subscribed: true, connection: null },
+        { id: 'github', subscribed: false, connection: null },
         {
           id: 'gmail',
           subscribed: true,
@@ -386,15 +471,21 @@ describe('ServicesService', () => {
       await services.disconnect('user-1', 'gmail');
 
       expect(connections.delete).toHaveBeenCalledWith('user-1', 'gmail');
-      expect(google.revoke).toHaveBeenCalledWith('the-refresh');
+      expect(google.revoke).toHaveBeenCalledWith({
+        accessToken: 'the-access',
+        refreshToken: 'the-refresh',
+      });
     });
 
-    it('revokes the access token when there is no refresh token', async () => {
+    it('gives only the access token when there is no refresh token', async () => {
       connections.delete.mockResolvedValue(
         connection({ refreshTokenEnc: null }),
       );
       await services.disconnect('user-1', 'gmail');
-      expect(google.revoke).toHaveBeenCalledWith('the-access');
+      expect(google.revoke).toHaveBeenCalledWith({
+        accessToken: 'the-access',
+        refreshToken: undefined,
+      });
     });
 
     it('still disconnects when Google fails to revoke', async () => {

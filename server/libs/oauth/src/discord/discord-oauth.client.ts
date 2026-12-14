@@ -7,6 +7,7 @@ import {
   type OAuthProvider,
   OAuthProviderError,
   type OAuthTokens,
+  type StoredTokens,
 } from '../oauth-provider.js';
 import { DISCORD_OAUTH } from './discord.oauth.js';
 
@@ -83,7 +84,9 @@ export class DiscordOAuthClient implements OAuthProvider {
     return label;
   }
 
-  async revoke(token: string): Promise<void> {
+  /** Revoking the refresh token also ends the access tokens made with it. */
+  async revoke(tokens: StoredTokens): Promise<void> {
+    const token = tokens.refreshToken ?? tokens.accessToken;
     const response = await this.send(DISCORD_OAUTH.revokeUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

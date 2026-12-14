@@ -22,6 +22,7 @@ describe('CatalogController', () => {
       expect(catalog.services.map((s) => s.id)).toEqual([
         'timer',
         'discord',
+        'github',
         'gmail',
       ]);
       expect(catalog.conditionOperators).toHaveLength(9);

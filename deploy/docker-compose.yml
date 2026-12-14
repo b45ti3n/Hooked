@@ -1,0 +1,115 @@
+# Production stack, run on the Azure VM by the CD workflow (.github/workflows/cd.yml).
+# The images are built by that workflow and pulled from GHCR: nothing is built here.
+# Caddy is the only service with published ports. Setup: docs/deployment.md.
+#
+# Read with the .env next to it on the VM. IMAGE_TAG is set by the workflow (the commit
+# SHA); without it, `latest` is the last image pushed from main.
+
+name: hooked
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+x-database-url: &database-url postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    <<: *logging
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    <<: *logging
+
+  migrate:
+    image: ${IMAGE_PREFIX:-ghcr.io/b45ti3n/hooked}-migrate:${IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+    <<: *logging
+
+  api:
+    image: ${IMAGE_PREFIX:-ghcr.io/b45ti3n/hooked}-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_PORT: 8080
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID in .env}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set DISCORD_CLIENT_SECRET in .env}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?set DISCORD_BOT_TOKEN in .env}
+      API_URL: https://${DOMAIN}
+      WEB_URL: https://${DOMAIN}
+      MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
+      SMTP_URL: ${SMTP_URL:?set SMTP_URL in .env}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-required}
+      # Reached only through Caddy: the client's IP is in X-Forwarded-For.
+      TRUST_PROXY: 'true'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    <<: *logging
+
+  worker:
+    image: ${IMAGE_PREFIX:-ghcr.io/b45ti3n/hooked}-worker:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      WORKER_PORT: 8082
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+      DATABASE_URL: *database-url
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?set DISCORD_CLIENT_ID in .env}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?set DISCORD_CLIENT_SECRET in .env}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?set DISCORD_BOT_TOKEN in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    <<: *logging
+
+  web:
+    image: ${IMAGE_PREFIX:-ghcr.io/b45ti3n/hooked}-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    <<: *logging
+
+volumes:
+  dbdata:
+  caddy_data:
+  caddy_config:
