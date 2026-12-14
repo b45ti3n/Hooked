@@ -5,7 +5,40 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - Unreleased
+## [1.2.0] - 2026-12-14
+
+### Added
+
+#### Server
+- GitHub service through the AREA GitHub App: OAuth client, signed webhooks on `POST /api/v1/webhooks/github` dispatched as pushed events, GitHub Actions (push, refs, pull requests, reviews, issues, comments, stars, forks, discussions) and REActions (issues, comments, labels, assignees, pull requests, reviews, branches, files, repositories, stars, collaborators), with `repos` and `workflows` options ([#139](https://github.com/b45ti3n/Area/pull/139)).
+- Shared `@app/events` library: the event dispatcher used by both Discord and GitHub to record events and queue runs ([#139](https://github.com/b45ti3n/Area/pull/139)).
+- Sign in with Google (OpenID Connect): `/auth/providers`, `/auth/oidc/{provider}/authorize`, `/auth/oidc/{provider}/callback` and `/auth/oidc/exchange`, with the `login_codes` table cleaned up by the worker ([#147](https://github.com/b45ti3n/Area/pull/147)).
+- Service icons served by the catalogue ([#138](https://github.com/b45ti3n/Area/pull/138)).
+
+#### Web frontend
+- Redesigned workflow editor: new node look with service icons, an animated hook-and-line edge when linking nodes, and a wave on running workflows ([#138](https://github.com/b45ti3n/Area/pull/138)).
+- "Harbour" and "deep ocean" colour themes with the Nunito font, unified across the app and the workflow canvas ([#138](https://github.com/b45ti3n/Area/pull/138)).
+- Searchable node picker to add triggers, reactions and conditions, grouped by service; a node is replaced rather than changed once chosen ([#152](https://github.com/b45ti3n/Area/pull/152)).
+- Users stay signed in through the refresh token, with refreshes shared across tabs via the Web Locks API ([#132](https://github.com/b45ti3n/Area/pull/132)).
+
+#### Mobile
+- Mobile app connected to the server: login, encrypted session storage in the Android Keystore, and the workflow list loaded from the API ([#149](https://github.com/b45ti3n/Area/pull/149)).
+- `mobile` Docker Compose service that builds the APK, served by the web frontend at `/client.apk`; API address set with `MOBILE_SERVER_URL` ([#149](https://github.com/b45ti3n/Area/pull/149)).
+
+#### Brand, docs and infrastructure
+- Logo kit and favicon rebranded with the harbour colours ([#138](https://github.com/b45ti3n/Area/pull/138)).
+- Eleven architecture decision records under `docs/adr/` justifying the technical choices ([#148](https://github.com/b45ti3n/Area/pull/148)).
+
+### Changed
+- Web: the services tab only lists services that need an account ([#152](https://github.com/b45ti3n/Area/pull/152)).
+- GitHub: removed the release, workflow run, deployment status, Dependabot, code scanning and secret scanning Actions, and the release, workflow dispatch, repository dispatch, gist and fork REActions ([#153](https://github.com/b45ti3n/Area/pull/153)).
+
+### Fixed
+- Web: a failed refresh only signs the user out when the server refuses the token, not after a network or server error ([#132](https://github.com/b45ti3n/Area/pull/132)).
+- Web: duplicate Discord option requests in the workflow editor ([#138](https://github.com/b45ti3n/Area/pull/138)).
+- Web: dropdown text is centred ([#138](https://github.com/b45ti3n/Area/pull/138)).
+
+## [1.1.0] - 2026-12-12
 
 ### Added
 
@@ -19,7 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Execution history routes and workflow enable/disable endpoints ([#124](https://github.com/b45ti3n/Area/pull/124)).
 - OpenAPI generation covering the MVP endpoints, with an automated test; response schemas grouped under a `dto/` folder ([#125](https://github.com/b45ti3n/Area/pull/125)).
 - Discord OAuth service ([#136](https://github.com/b45ti3n/Area/pull/136)).
-- Sign in with Google (OpenID Connect): `/auth/providers`, `/auth/oidc/{provider}/authorize`, `/auth/oidc/{provider}/callback` and `/auth/oidc/exchange`, with the `login_codes` table.
 
 #### Web frontend
 - Services page: list catalogue services with the user's state, connect/disconnect OAuth 2.0 services, reconnect services in `needs_reauth`, add and remove services that need no account ([#117](https://github.com/b45ti3n/Hooked/pull/117)).
@@ -108,5 +140,6 @@ First release.
 - Server CI tests and lockfile ([#95](https://github.com/b45ti3n/Hooked/pull/95)).
 - Docker folder name ([#98](https://github.com/b45ti3n/Hooked/pull/98)).
 
-[1.1.0]: https://github.com/b45ti3n/Hooked/compare/0b5a008...dev
-[1.0.0]: https://github.com/b45ti3n/Hooked/commit/0b5a008
+[1.2.0]: https://github.com/b45ti3n/Area/compare/17383b1...dev
+[1.1.0]: https://github.com/b45ti3n/Area/compare/0b5a008...17383b1
+[1.0.0]: https://github.com/b45ti3n/Area/commit/0b5a008
