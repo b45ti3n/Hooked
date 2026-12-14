@@ -18,7 +18,10 @@ import { useParamOptions } from './useParamOptions';
  * Vertical centre of a node's header, in px. Handles sit there, so edges
  * between nodes on the same row stay straight whatever their body holds.
  */
-const HEADER_CENTER = 26;
+export const HEADER_CENTER = 26;
+
+/** Width of a node on the canvas, in px (`w-56`). */
+export const NODE_WIDTH = 224;
 
 /** Most fields listed under a node; the rest are counted. */
 const MAX_FIELDS = 4;
@@ -74,7 +77,7 @@ function HookHandle({ nodeId }: { nodeId: string }) {
   );
 }
 
-/** Small "+" after a free output: adds a reaction there. */
+/** Small "+" after a free output: opens the node picker to add a node there. */
 function AppendButton({
   nodeId,
   branch,
@@ -92,10 +95,11 @@ function AppendButton({
     <button
       type="button"
       aria-label={label}
+      aria-haspopup="dialog"
       title={label}
       onClick={(event) => {
         event.stopPropagation();
-        append(nodeId, branch);
+        append(nodeId, branch, event.currentTarget);
       }}
       className={`nodrag nopan absolute flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-flow-border bg-flow-node text-flow-muted transition-colors outline-none hover:border-flow-edge hover:text-flow-edge focus-visible:outline-3 focus-visible:outline-focus ${className}`}
     >
@@ -146,8 +150,8 @@ function useNodeText(node: WorkflowNode): {
     title:
       entry?.name ??
       (node.type === 'trigger'
-        ? t('workflows.node.chooseTrigger')
-        : t('workflows.node.chooseReaction')),
+        ? t('workflows.node.unknownTrigger')
+        : t('workflows.node.unknownReaction')),
     service,
     subtitle: service?.name ?? t(`workflows.node.${node.type}`),
     fields,

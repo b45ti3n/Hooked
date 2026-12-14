@@ -17,7 +17,7 @@ export function Switch({ children, className, ...props }: SwitchProps) {
   return (
     <AriaSwitch
       {...props}
-      className={`group flex min-h-11 cursor-default items-center gap-2 text-sm outline-none data-[disabled]:opacity-50 ${className ?? ''}`}
+      className={`group flex min-h-11 cursor-pointer items-center gap-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 ${className ?? ''}`}
     >
       <span
         className={`flex h-7 w-12 shrink-0 items-center rounded-full border border-border bg-subtle p-[3px] transition-colors group-data-[focus-visible]:outline-3 group-data-[focus-visible]:outline-offset-2 group-data-[focus-visible]:outline-focus group-data-[selected]:border-live group-data-[selected]:bg-live`}

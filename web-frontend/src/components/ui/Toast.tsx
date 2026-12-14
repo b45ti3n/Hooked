@@ -46,7 +46,7 @@ export function ToastRegion() {
           <Button
             slot="close"
             aria-label={t('common.dismiss')}
-            className="flex size-8 shrink-0 cursor-default items-center justify-center rounded-full text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[hovered]:text-text"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[hovered]:text-text"
           >
             <CloseIcon />
           </Button>

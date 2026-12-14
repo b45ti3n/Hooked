@@ -44,7 +44,8 @@ export const Route = createFileRoute('/_authenticated/services')({
 });
 
 /**
- * The service catalogue with the user's connections. The server sends the
+ * The services of the catalogue that use an account, with the user's
+ * connections. Built-in services (`auth.type` is `none`) are left out. The server sends the
  * browser back here after a connection, with `?service=…&status=connected`
  * or `?service=…&error=<code>` (docs/api.md, connection callback).
  */
@@ -57,6 +58,10 @@ function ServicesPage() {
   const router = useRouter();
   useReloadOnLanguageChange();
 
+  // Built-in services, such as the timer, need no account: nothing to do here.
+  const connectable = catalog.services.filter(
+    (service) => service.auth.type !== 'none',
+  );
   const nameOf = (id: string) =>
     catalog.services.find((service) => service.id === id)?.name ?? id;
   const callbackError = (code: string) =>
@@ -95,11 +100,11 @@ function ServicesPage() {
         </FormAlert>
       )}
 
-      {catalog.services.length === 0 ? (
+      {connectable.length === 0 ? (
         <p className="text-on-canvas-muted">{t('services.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {catalog.services.map((service) => (
+          {connectable.map((service) => (
             <li key={service.id}>
               <ServiceRow
                 service={service}

@@ -7,8 +7,7 @@ const sizes = {
 
 /**
  * A service's logo on a solid tile of its colour, both from the catalogue, like
- * the brand's own app icon. A faint inner ring keeps a dark tile (GitHub's)
- * apart from the dark theme.
+ * the brand's own app icon.
  * The SVG is shown as an image, never inlined, so markup from the server can't
  * run anything.
  *
@@ -25,7 +24,7 @@ export function ServiceIcon({
   return (
     <span
       aria-hidden="true"
-      className={`flex ${sizes[size].tile} shrink-0 items-center justify-center rounded-control ring-1 ring-white/10 ring-inset`}
+      className={`flex ${sizes[size].tile} shrink-0 items-center justify-center rounded-control`}
       style={{ backgroundColor: icon.color }}
     >
       <img

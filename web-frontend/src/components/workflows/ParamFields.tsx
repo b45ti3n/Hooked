@@ -72,7 +72,7 @@ function InsertValueMenu({
       <AriaButton
         slot={null}
         aria-label={t('workflows.inspector.insertInto', { field })}
-        className="flex h-7 min-w-7 cursor-default items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
+        className="flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
       >
         {'{ }'}
       </AriaButton>
@@ -99,7 +99,7 @@ function InsertValueMenu({
                       key={r.template}
                       id={r.template}
                       textValue={`${nodeId}.${r.key}`}
-                      className="flex cursor-default flex-col rounded-md px-3 py-1.5 outline-none data-[focused]:bg-subtle"
+                      className="flex cursor-pointer flex-col rounded-md px-3 py-1.5 outline-none data-[focused]:bg-subtle"
                     >
                       <span className="font-mono text-xs">
                         {nodeId}.{r.key}
@@ -214,7 +214,7 @@ function OptionsHint({
     <AriaButton
       slot={null}
       onPress={onRetry}
-      className={`ml-1 cursor-default ${linkClass} data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-accent-hover`}
+      className={`ml-1 cursor-pointer ${linkClass} data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-accent-hover`}
     >
       {t('workflows.inspector.options.retry')}
     </AriaButton>
@@ -345,7 +345,7 @@ export function OptionsField({
               aria-label={t('workflows.inspector.options.reload', {
                 field: label,
               })}
-              className="flex size-7 cursor-default items-center justify-center rounded-md text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
             >
               <RefreshIcon className="size-3.5" />
             </AriaButton>
@@ -370,7 +370,7 @@ export function OptionsField({
         />
         <AriaButton
           aria-label={t('workflows.inspector.options.show', { field: label })}
-          className="absolute inset-y-0 right-0 flex w-9 cursor-default items-center justify-center rounded-r-control text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-text"
+          className="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center rounded-r-control text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-text"
         >
           <ChevronDownIcon />
         </AriaButton>
@@ -485,7 +485,7 @@ export function ParamField({
             <Checkbox
               key={option}
               value={option}
-              className="min-h-7 cursor-default rounded-full border border-border px-3 py-1 text-xs font-semibold transition-colors outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[selected]:border-accent data-[selected]:bg-accent data-[selected]:text-accent-contrast"
+              className="min-h-7 cursor-pointer rounded-full border border-border px-3 py-1 text-xs font-semibold transition-colors outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[selected]:border-accent data-[selected]:bg-accent data-[selected]:text-accent-contrast"
             >
               {option}
             </Checkbox>
