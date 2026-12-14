@@ -301,7 +301,8 @@ The clients draw their "Sign in with…" buttons from this list.
 ```
 
 - Creates an `oauth_flows` row: `purpose='login'`, `user_id` NULL, hashed `state`, `nonce`, encrypted PKCE `code_verifier`, valid 10 minutes.
-- The URL asks for the scopes `openid email profile` only.
+- The URL asks for the scopes `openid email profile` only. Unlike connecting Gmail, it asks for no `prompt=consent` and no offline access: AREA keeps no Google token.
+- The provider redirects to `<API_URL>/api/v1/auth/oidc/{provider}/callback`, which must be declared at the provider ([oauth.md](oauth.md#setting-up-google)).
 - The client then opens the URL: `window.location` on web, a Custom Tab on Android (Google refuses sign-in inside a WebView).
 
 | Status | `code` | When |
@@ -315,13 +316,13 @@ The provider redirects the browser here with `?code=…&state=…`, or `?error=�
 
 1. Find the `oauth_flows` row by the hash of `state` and delete it (single use). Missing or expired: stop.
 2. Exchange `code` and `code_verifier` for an ID token at the provider, server to server.
-3. Check the ID token: signature (provider's public keys), `iss`, `aud`, `exp`, and `nonce` equal to the stored one.
-4. For `purpose='login'`, find the user with these rules, in order:
+3. Check the ID token: signature (provider's public keys), `iss`, `aud`, `exp`, and `nonce` equal to the stored one. The provider must also say `email_verified`: an address it doesn't vouch for proves nothing, and fails with `invalid_id_token`.
+4. For `purpose='login'`, find the user with these rules, in order, in one transaction:
    1. An `identities` row with this `(provider, sub)` exists: it is that user.
    2. A user has the same email and the provider says `email_verified`:
       - if that user's email is verified, link the identity to them;
       - if it is **not** verified, the OIDC sign-in takes the account over: its password and pending email tokens are deleted, the identity is linked, and the email is marked verified. Otherwise someone could register the victim's email with a password first, wait for the victim to sign in with Google, and share the account.
-   3. Otherwise, create a user (email verified if the provider says so) and its identity.
+   3. Otherwise, create a user, with a verified email and no password, and its identity.
 5. For `purpose='link'`, add the identity to the user of the flow. If the identity already belongs to another user, fail with `identity_in_use`.
 6. Create a one-time code (valid 60 seconds, stored hashed) and redirect.
 
@@ -333,7 +334,16 @@ Redirects, decided by the `client` stored in the flow, never by a request parame
 | Link succeeded | `<web>/settings/account?linked=google` | `area://settings/account?linked=google` |
 | Failed | same URL with `?error=<code>` | same URL with `?error=<code>` |
 
-Error codes in the redirect: `access_denied` (user refused), `flow_expired`, `invalid_id_token`, `identity_in_use`.
+Error codes in the redirect:
+
+| `error` | When |
+|---|---|
+| `flow_expired` | Unknown or already used `state`, a flow of another purpose or provider, or more than 10 minutes since authorize |
+| `access_denied` | The user refused at the provider |
+| `invalid_id_token` | The ID token failed a check of step 3, or its email isn't verified |
+| `identity_in_use` | Linking only: the identity belongs to another user |
+| `provider_error` | The provider refused the code, failed, could not be reached, or didn't answer within 10 seconds |
+| `internal_error` | Anything else (the database, a bug): the error is logged, the user still lands back on the client |
 
 ### `POST /auth/oidc/exchange` — Public
 
@@ -972,7 +982,6 @@ The current [data model](data-model.md) does not cover everything above. To add,
 |---|---|
 | `users.email_verified_at timestamptz` | Email confirmation |
 | Table `email_tokens(token_hash PK, user_id, purpose 'verify'\|'reset', expires_at, used_at)` | Email confirmation and password reset |
-| Table `login_codes(code_hash PK, user_id, client, expires_at)` | `/auth/oidc/exchange` |
 | `oauth_flows.purpose` accepts `'link'` | `/users/me/identities/{provider}/authorize` |
 | `runs.test boolean` | `/workflows/{id}/test` |
 | `connections.status`: drop `'revoked'` (a disconnected service has no row) | Matches [section 7](#7-services-of-the-user) |
