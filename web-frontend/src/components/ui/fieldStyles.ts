@@ -12,7 +12,7 @@ export const popoverClass =
   'rounded-control border border-line bg-surface text-text shadow-lg shadow-scrim/20';
 /** One choice of a dropdown or menu. */
 export const listItemClass =
-  'cursor-default rounded-lg px-3 py-2 text-sm outline-none data-[focused]:bg-subtle data-[selected]:font-bold';
+  'cursor-pointer rounded-lg px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[focused]:bg-subtle data-[selected]:font-bold';
 
 /** A text link: orange and underlined, like every link of the app. */
 export const linkClass =

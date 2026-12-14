@@ -17,7 +17,7 @@ export interface ButtonProps extends AriaButtonProps {
 }
 
 const base =
-  'inline-flex min-h-11 cursor-default items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors outline-none ' +
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors outline-none ' +
   'data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus ' +
   'data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50';
 

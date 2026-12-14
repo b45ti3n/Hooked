@@ -213,6 +213,8 @@
   --color-sidebar-active: var(--sidebar-active);
   --color-surface: var(--surface);
   --color-subtle: var(--subtle);
+  /* A filled control under the pointer: one step from subtle, toward the text. */
+  --color-subtle-hover: color-mix(in srgb, var(--subtle) 88%, var(--text));
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -273,6 +275,25 @@
 @layer base {
   html {
     @apply bg-canvas font-sans text-text antialiased;
+  }
+
+  /* Everything that reacts to a click shows the pointer, unless disabled. */
+  button,
+  summary,
+  [role='button'],
+  [role='option'],
+  [role='menuitem'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='tab'],
+  label:has(> input:not([type='text'], [type='search'])) {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled='true'],
+  [data-disabled] {
+    cursor: not-allowed;
   }
 }
 

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearOptionsCache } from '../components/workflows/useParamOptions';
@@ -16,12 +16,31 @@ import { WorkflowsError, type WorkflowsApi } from '../workflows';
 const inspector = () =>
   screen.getByRole('complementary', { name: 'Node settings' });
 
-/** Picks `option` in the dropdown labelled `label`. */
-async function choose(label: string, option: string) {
+const picker = () => screen.getByRole('dialog', { name: 'Add a node' });
+/** The names of what the open picker lists: categories, services or nodes. */
+const pickerOptions = () =>
+  within(picker())
+    .queryAllByRole('option')
+    .flatMap(
+      (option) => option.querySelector('[slot="label"]')?.textContent ?? [],
+    );
+
+/** Opens the node picker from the toolbar, searches `query`, and adds `option`. */
+async function addNode(option: string, query = option) {
   await userEvent.click(
-    within(inspector()).getByRole('button', { name: new RegExp(label) }),
+    await screen.findByRole('button', { name: 'Add a node' }),
   );
-  await userEvent.click(await screen.findByRole('option', { name: option }));
+  await screen.findByRole('dialog', { name: 'Add a node' });
+  await userEvent.type(
+    within(picker()).getByRole('searchbox', { name: 'Search nodes' }),
+    query,
+  );
+  await userEvent.click(within(picker()).getByRole('option', { name: option }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: 'Add a node' }),
+    ).not.toBeInTheDocument(),
+  );
 }
 
 describe('workflows list', () => {
@@ -117,7 +136,9 @@ describe('workflow builder', () => {
       'Fix 3 problems before saving.',
     );
     expect(inspector()).toHaveTextContent('Add at least one reaction.');
-    expect(inspector()).toHaveTextContent('Choose a trigger.');
+    expect(inspector()).toHaveTextContent(
+      'Add a trigger to start the workflow.',
+    );
   });
 
   it('builds a trigger and a reaction with a mapped value, then saves', async () => {
@@ -129,15 +150,15 @@ describe('workflow builder', () => {
       await screen.findByRole('textbox', { name: 'Workflow name' }),
       'Mail me',
     );
-    await choose('Service', 'Gmail');
-    await choose('Trigger', 'New email');
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Add a reaction' }),
-    );
+    await addNode('New email', 'gmail');
+    expect(inspector()).toHaveTextContent('New email');
+    expect(inspector()).toHaveTextContent('Gmail · Trigger');
+    await addNode('Send an email');
 
     expect(inspector()).toHaveTextContent('Referenced as node_1');
-    await choose('Service', 'Gmail');
-    await choose('Reaction', 'Send an email');
+    expect(
+      within(inspector()).queryByRole('button', { name: /Service/ }),
+    ).not.toBeInTheDocument();
     await userEvent.type(
       within(inspector()).getByRole('textbox', { name: 'To' }),
       'me@x.io',
@@ -174,6 +195,183 @@ describe('workflow builder', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/workflows/wf-new'),
     );
+  });
+
+  it('opens on the categories and the services, and searches every node', async () => {
+    renderApp('/workflows/new', { loggedIn: true });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add a node' }),
+    );
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    expect(pickerOptions()).toEqual([
+      'Triggers',
+      'Reactions',
+      'Logic',
+      'Gmail',
+      'Timer',
+    ]);
+    expect(picker()).toHaveTextContent('1 trigger · 1 reaction');
+
+    const search = within(picker()).getByRole('searchbox', {
+      name: 'Search nodes',
+    });
+    await userEvent.type(search, 'GMAIL');
+    expect(pickerOptions()).toEqual(['New email', 'Send an email']);
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'nothing like it');
+    expect(pickerOptions()).toEqual([]);
+    expect(picker()).toHaveTextContent('No node matches this search.');
+
+    await userEvent.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+    expect(pickerOptions()).toHaveLength(5);
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Add a node' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('keeps the keys typed in the picker away from the canvas', async () => {
+    renderApp('/workflows/wf-1', { loggedIn: true });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add a node' }),
+    );
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    const search = within(picker()).getByRole('searchbox', {
+      name: 'Search nodes',
+    });
+    await userEvent.type(search, 'gmail{Backspace}{Backspace}');
+    expect(search).toHaveValue('gma');
+
+    // The list replays the field's keys on its items. React Flow would take
+    // that Backspace for "delete the selected node" and cancel it, unless the
+    // picker carries its `nokey` class. jsdom doesn't reproduce the clash.
+    expect(picker().closest('.nokey')).not.toBeNull();
+    expect(
+      screen
+        .getByLabelText('Workflow canvas')
+        .querySelectorAll('.react-flow__node'),
+    ).toHaveLength(2);
+  });
+
+  it('lists the nodes of a category or a service, and goes back', async () => {
+    renderApp('/workflows/new', { loggedIn: true });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add a node' }),
+    );
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    const search = within(picker()).getByRole('searchbox', {
+      name: 'Search nodes',
+    });
+
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Gmail' }),
+    );
+    expect(pickerOptions()).toEqual(['New email', 'Send an email']);
+    expect(search).toHaveAttribute('placeholder', 'Search in Gmail');
+    await userEvent.type(search, 'send');
+    expect(pickerOptions()).toEqual(['Send an email']);
+    await userEvent.clear(search);
+    await userEvent.keyboard('{Backspace}');
+    expect(pickerOptions()).toHaveLength(5);
+
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Triggers' }),
+    );
+    expect(pickerOptions()).toEqual(['New email', 'Every day']);
+    await userEvent.click(
+      within(picker()).getByRole('button', { name: 'Back to the categories' }),
+    );
+    expect(pickerOptions()).toHaveLength(5);
+
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Timer' }),
+    );
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Every day' }),
+    );
+    expect(inspector()).toHaveTextContent('Timer · Trigger');
+  });
+
+  it('adds a node where the canvas is right-clicked, never a second trigger', async () => {
+    renderApp('/workflows/wf-1', { loggedIn: true });
+
+    const canvas = await screen.findByLabelText('Workflow canvas');
+    fireEvent.contextMenu(canvas.querySelector('.react-flow__pane')!, {
+      clientX: 200,
+      clientY: 120,
+    });
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    expect(pickerOptions()).toEqual(['Reactions', 'Logic', 'Gmail']);
+
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Logic' }),
+    );
+    expect(pickerOptions()).toEqual(['Condition']);
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Condition' }),
+    );
+    expect(inspector()).toHaveTextContent('Referenced as condition');
+    expect(
+      within(inspector()).getByRole('button', { name: /Test/ }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a node' }));
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    expect(pickerOptions()).toEqual(['Reactions', 'Gmail']);
+  });
+
+  it('hangs the node picked from the "+" of a node after it', async () => {
+    const { workflows } = renderApp('/workflows/wf-1', { loggedIn: true });
+
+    // jsdom never measures nodes, so React Flow keeps them hidden and their
+    // buttons have no accessible name there: find this one by its title.
+    await userEvent.click(
+      await screen.findByTitle('Add a node after Send an email'),
+    );
+    await screen.findByRole('dialog', { name: 'Add a node' });
+    expect(pickerOptions()).toEqual(['Reactions', 'Logic', 'Gmail']);
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Reactions' }),
+    );
+    await userEvent.click(
+      within(picker()).getByRole('option', { name: 'Send an email' }),
+    );
+
+    expect(inspector()).toHaveTextContent('Referenced as node_2');
+    for (const [field, value] of [
+      ['To', 'me@x.io'],
+      ['Subject', 'Again'],
+      ['Body', 'Hi'],
+    ] as const) {
+      await userEvent.type(
+        within(inspector()).getByRole('textbox', { name: field }),
+        value,
+      );
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(workflows.replace).toHaveBeenCalled());
+    const [, { definition }] = workflows.replace.mock.calls[0]!;
+    expect(definition.edges).toContainEqual({ from: 'node_1', to: 'node_2' });
+  });
+
+  it('starts a new workflow on an empty canvas', async () => {
+    renderApp('/workflows/new', { loggedIn: true });
+
+    const canvas = await screen.findByLabelText('Workflow canvas');
+    expect(canvas.querySelectorAll('.react-flow__node')).toHaveLength(0);
+    expect(
+      screen.getByText(
+        'Start with a trigger: press Add node, or right-click the canvas.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the server's validation errors on the node's fields", async () => {
@@ -363,9 +561,7 @@ describe('choices from the account', () => {
       },
     });
 
-    await screen.findByRole('complementary', { name: 'Node settings' });
-    await choose('Service', 'Chat');
-    await choose('Trigger', 'New message');
+    await addNode('New message');
     expect(inspector()).toHaveTextContent(
       'Choose Server first to see the choices.',
     );
@@ -389,11 +585,7 @@ describe('choices from the account', () => {
     expect(within(canvas).getByText('#random')).toBeInTheDocument();
     expect(within(canvas).queryByText('444')).not.toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Add a reaction' }),
-    );
-    await choose('Service', 'Chat');
-    await choose('Reaction', 'Post');
+    await addNode('Post', 'chat');
     await pick('Server', 'My server');
     await userEvent.click(
       within(inspector()).getByRole('button', {
@@ -491,9 +683,7 @@ describe('choices from the account', () => {
       },
     });
 
-    await screen.findByRole('complementary', { name: 'Node settings' });
-    await choose('Service', 'Chat');
-    await choose('Trigger', 'New message');
+    await addNode('New message');
 
     expect(
       await within(inspector()).findByRole('link', {
@@ -503,11 +693,7 @@ describe('choices from the account', () => {
     await userEvent.type(field('Server'), '111');
     expect(field('Server')).toHaveValue('111');
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Add a reaction' }),
-    );
-    await choose('Service', 'Gmail');
-    await choose('Reaction', 'Send an email');
+    await addNode('Send an email');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(inspector()).toHaveTextContent('This field is required.'),
@@ -528,9 +714,7 @@ describe('choices from the account', () => {
       },
     });
 
-    await screen.findByRole('complementary', { name: 'Node settings' });
-    await choose('Service', 'Chat');
-    await choose('Trigger', 'New message');
+    await addNode('New message');
     await within(inspector()).findByText(/Couldn't load the choices/);
     await userEvent.click(
       within(inspector()).getByRole('button', { name: 'Try again' }),

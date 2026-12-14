@@ -8,6 +8,7 @@ const ISSUE_CODES = [
   'missing_reaction',
   'missing_operand',
   'no_reaction',
+  'trigger_count',
   'too_many_nodes',
   'unreachable_node',
   'condition_branches',

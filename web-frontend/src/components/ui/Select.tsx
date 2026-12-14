@@ -54,7 +54,7 @@ export function Select({
     >
       <Label className={hideLabel ? 'sr-only' : labelClass}>{label}</Label>
       <Button
-        className={`${controlClass} flex cursor-default items-center justify-between gap-2 text-left`}
+        className={`${controlClass} flex cursor-pointer items-center justify-between gap-2 text-left data-[disabled]:cursor-not-allowed`}
       >
         <SelectValue className="truncate data-[placeholder]:text-muted">
           {({ isPlaceholder, selectedText, defaultChildren }) =>

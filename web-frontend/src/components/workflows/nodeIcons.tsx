@@ -20,6 +20,13 @@ const ZapIcon = () => (
   </Icon>
 );
 
+const SendIcon = () => (
+  <Icon>
+    <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+    <path d="m21.854 2.147-10.94 10.939" />
+  </Icon>
+);
+
 const BoxIcon = () => (
   <Icon>
     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
@@ -59,6 +66,37 @@ function Tile({ color, children }: { color: string; children: ReactNode }) {
 }
 
 /**
+ * The glyph of a kind of node, in the accent colour, for the categories of
+ * the node picker. It sits on the category's own tile, so it has none.
+ */
+export function KindGlyph({
+  kind,
+}: {
+  kind: 'trigger' | 'reaction' | 'condition';
+}) {
+  return (
+    <span aria-hidden="true" className="text-accent [&>svg]:size-6">
+      {kind === 'trigger' ? (
+        <ZapIcon />
+      ) : kind === 'reaction' ? (
+        <SendIcon />
+      ) : (
+        <BranchIcon />
+      )}
+    </span>
+  );
+}
+
+/** The tile of a condition, wherever one is drawn. */
+export function ConditionTile() {
+  return (
+    <Tile color="var(--flow-text)">
+      <BranchIcon />
+    </Tile>
+  );
+}
+
+/**
  * The icon tile of a node. A trigger or reaction shows its service's logo and
  * colour, both from the catalogue: the frontend knows no service. Only what
  * isn't a service has an icon of its own: a condition, a node with no service
@@ -74,13 +112,7 @@ export function NodeTile({
   node: WorkflowNode;
   service?: ServiceDefinition;
 }) {
-  if (node.type === 'condition') {
-    return (
-      <Tile color="var(--flow-text)">
-        <BranchIcon />
-      </Tile>
-    );
-  }
+  if (node.type === 'condition') return <ConditionTile />;
   if (service) return <ServiceIcon icon={service.icon} size="sm" />;
   return (
     <Tile color="var(--flow-muted)">

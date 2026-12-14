@@ -19,6 +19,8 @@ import {
   type Edge,
   type EdgeChange,
   type NodeChange,
+  type OnConnectEnd,
+  type XYPosition,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
@@ -27,6 +29,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,23 +53,23 @@ import {
   canConnect,
   catalogEntry,
   COLUMN,
-  CONDITION_ID,
+  createNode,
   emptyDefinition,
   freeSpot,
   hasFreeOutput,
   makeEdge,
   MAX_NODES,
   moveEarlier,
-  nextReactionId,
+  nodeChoices,
   referencesFor,
   ROW,
   toDefinition,
   toFlow,
-  TRIGGER_ID,
   validateDefinition,
   withNodeIds,
   type FlowEdge,
   type FlowNode,
+  type NodeChoice,
 } from '../../workflows/graph';
 import {
   useIssueMessage,
@@ -84,8 +87,10 @@ import {
   type CaughtLink,
   type EditorContextValue,
 } from './editorContext';
+import { HEADER_CENTER, NODE_WIDTH } from './FlowNodeView';
 import { edgeTypes, nodeTypes } from './nodeTypes';
 import { NodeInspector } from './NodeInspector';
+import { NodePicker } from './NodePicker';
 import { RunSwell } from './RunSwell';
 
 const MAX_NAME = 100;
@@ -94,12 +99,35 @@ const defaultEdgeOptions = {
   type: 'line',
 } as const;
 
+/** The canvas grid, in px: nodes snap to it. */
+const GRID = 20;
+
+/** The nearest point of the grid. */
+const snap = ({ x, y }: XYPosition): XYPosition => ({
+  x: Math.round(x / GRID) * GRID,
+  y: Math.round(y / GRID) * GRID,
+});
+
+/** The node a picked node links to: it hangs after `from`, or leads into `to`. */
+type PendingLink = { from: string; branch?: Branch } | { to: string };
+
+/** Where the node picker is open, and where the node picked there goes. */
+interface PickerState {
+  /** The screen point it opens at. */
+  anchor: XYPosition;
+  /** Canvas position of the node; next to its link, or in view, when absent. */
+  position?: XYPosition;
+  link?: PendingLink;
+  /** Opened from the toolbar: the node hangs after the selected one when it can. */
+  fromToolbar?: boolean;
+}
+
 /** A button of the canvas toolbar, in the canvas colours. */
 function ToolbarButton(props: ComponentProps<typeof AriaButton>) {
   return (
     <AriaButton
       {...props}
-      className="inline-flex min-h-11 cursor-default items-center gap-2 rounded-full border border-flow-border bg-flow-node px-4 py-1.5 text-sm font-bold text-flow-text transition-colors outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:border-flow-muted/60 data-[hovered]:bg-flow-node-hover"
+      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-flow-border bg-flow-node px-4 py-1.5 text-sm font-bold text-flow-text transition-colors outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:border-flow-muted/60 data-[hovered]:bg-flow-node-hover"
     />
   );
 }
@@ -120,29 +148,23 @@ export function WorkflowEditor(props: WorkflowEditorProps) {
   );
 }
 
-/** Canvas nodes and edges of a workflow; a new one starts with its trigger selected. */
-function initialFlow(workflow?: WorkflowDetail) {
-  const flow = toFlow(workflow?.definition ?? emptyDefinition());
-  if (!workflow) {
-    flow.nodes = flow.nodes.map((n) => ({
-      ...n,
-      selected: n.id === TRIGGER_ID,
-    }));
-  }
-  return flow;
-}
-
 function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const router = useRouter();
-  const { deleteElements } = useReactFlow<FlowNode, FlowEdge>();
+  const { deleteElements, screenToFlowPosition } = useReactFlow<
+    FlowNode,
+    FlowEdge
+  >();
   const issueMessage = useIssueMessage();
   const serviceName = (id: string) =>
     catalog.services.find((s) => s.id === id)?.name ?? id;
   const errorMessage = useWorkflowsErrorMessage(serviceName);
 
-  const initial = useMemo(() => initialFlow(workflow), [workflow]);
+  const initial = useMemo(
+    () => toFlow(workflow?.definition ?? emptyDefinition()),
+    [workflow],
+  );
   const [nodes, setNodes, onNodesChangeBase] = useNodesState<FlowNode>(
     initial.nodes,
   );
@@ -308,66 +330,186 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
     [nodes, edges],
   );
 
-  /** Adds a node, after `afterId` when given, and selects it. */
-  const addNode = useCallback(
-    (type: 'reaction' | 'condition', afterId?: string, branch?: Branch) => {
-      if (nodes.length >= MAX_NODES) return;
-      const id = type === 'condition' ? CONDITION_ID : nextReactionId(nodes);
-      const after = nodes.find((n) => n.id === afterId);
-      const rightmost = nodes.reduce(
-        (max, n) => Math.max(max, n.position.x),
-        0,
-      );
-      const wanted = after
-        ? {
-            x: after.position.x + COLUMN,
-            y: after.position.y + (branch === 'else' ? ROW : 0),
-          }
-        : { x: rightmost + COLUMN, y: 0 };
-      const node: WorkflowNode =
-        type === 'condition'
-          ? {
-              id,
-              type,
-              left: '',
-              operator: catalog.conditionOperators[0]?.id ?? '',
-              right: '',
-            }
-          : { id, type, service: '', reaction: '', params: {} };
-      setNodes((current) => [
-        ...current.map((n) => ({ ...n, selected: false })),
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const [picker, setPicker] = useState<PickerState | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const openPicker = useCallback((state: PickerState) => {
+    setPicker(state);
+    setPickerOpen(true);
+  }, []);
+
+  const hasTrigger = nodes.some((n) => n.type === 'trigger');
+  const canAdd = nodes.length < MAX_NODES;
+  const pickerEntries = useMemo(
+    () =>
+      nodeChoices(
+        catalog,
         {
-          id,
-          type,
-          position: freeSpot(wanted, current),
-          data: { node },
-          selected: true,
+          trigger: !hasTrigger && !(picker?.link && 'from' in picker.link),
+          condition: !hasCondition,
         },
-      ]);
-      if (after) {
-        const edge = makeEdge(after.id, id, branch);
-        setEdges((current) => [...current, edge]);
-        catchLink(edge);
-      }
-      edited();
-    },
-    [nodes, catalog, setNodes, setEdges, catchLink, edited],
+        t('workflows.node.condition'),
+        t('workflows.picker.conditionDescription'),
+      ),
+    [catalog, hasTrigger, hasCondition, picker, t],
   );
 
-  const append = useCallback(
-    (nodeId: string, branch?: Branch) => addNode('reaction', nodeId, branch),
-    [addNode],
-  );
+  /** Canvas position of a node centred in the visible part of the canvas. */
+  const viewCenter = (): XYPosition => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    const center = screenToFlowPosition({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+    return snap({ x: center.x - NODE_WIDTH / 2, y: center.y - HEADER_CENTER });
+  };
 
-  /** Toolbar: after the selected node when it has a free output, else on its own. */
-  const addFromToolbar = (type: 'reaction' | 'condition') => {
-    const after =
+  /**
+   * Adds the node picked in the picker, links it as the picker was opened
+   * for, and selects it. From the toolbar, a reaction or condition hangs
+   * after the selected node when that one has a free output.
+   */
+  const addNode = (choice: NodeChoice) => {
+    if (!picker || !canAdd) return;
+    const node = createNode(
+      choice,
+      nodes,
+      catalog.conditionOperators[0]?.id ?? '',
+    );
+    let link = picker.link;
+    if (
+      !link &&
+      picker.fromToolbar &&
       selected &&
       selected.type !== 'condition' &&
       hasFreeOutput(selected.id, undefined, nodes, edges)
-        ? selected.id
-        : undefined;
-    addNode(type, after);
+    ) {
+      link = { from: selected.id };
+    }
+    if (link && 'from' in link && node.type === 'trigger') link = undefined;
+
+    const linked = nodes.find(
+      (n) => link && n.id === ('from' in link ? link.from : link.to),
+    );
+    let wanted = picker.position;
+    if (!wanted && link && linked) {
+      wanted =
+        'from' in link
+          ? {
+              x: linked.position.x + COLUMN,
+              y: linked.position.y + (link.branch === 'else' ? ROW : 0),
+            }
+          : { x: linked.position.x - COLUMN, y: linked.position.y };
+    }
+    const next: FlowNode[] = [
+      ...nodes.map((n) => ({ ...n, selected: false })),
+      {
+        id: node.id,
+        type: node.type,
+        position: freeSpot(wanted ?? viewCenter(), nodes),
+        data: { node },
+        selected: true,
+      },
+    ];
+    setNodes(next);
+
+    const edge = !link
+      ? undefined
+      : 'from' in link
+        ? makeEdge(link.from, node.id, link.branch)
+        : makeEdge(
+            node.id,
+            link.to,
+            node.type === 'condition' ? 'then' : undefined,
+          );
+    if (
+      edge &&
+      canConnect(
+        edge.source,
+        edge.target,
+        edge.sourceHandle as Branch | null,
+        next,
+        edges,
+      )
+    ) {
+      setEdges((current) => [...current, edge]);
+      catchLink(edge);
+    }
+    edited();
+  };
+
+  /** The "+" after a node's output: the picked node hangs there. */
+  const append = useCallback(
+    (nodeId: string, branch: Branch | undefined, anchor: Element) => {
+      const rect = anchor.getBoundingClientRect();
+      openPicker({
+        anchor: { x: rect.left, y: rect.bottom },
+        link: { from: nodeId, branch },
+      });
+    },
+    [openPicker],
+  );
+
+  const openFromToolbar = () => {
+    const rect = addButtonRef.current?.getBoundingClientRect();
+    openPicker({
+      anchor: { x: rect?.left ?? 0, y: rect?.bottom ?? 0 },
+      fromToolbar: true,
+    });
+  };
+
+  /** Right-click on the canvas: the picked node goes where the user clicked. */
+  const onPaneContextMenu = (event: MouseEvent | ReactMouseEvent) => {
+    event.preventDefault();
+    if (!canAdd) return;
+    const point = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    openPicker({
+      anchor: { x: event.clientX, y: event.clientY },
+      position: snap({ x: point.x, y: point.y - HEADER_CENTER }),
+    });
+  };
+
+  /**
+   * A link dropped on the empty canvas: the picked node goes where it was
+   * dropped, linked to the node the link was pulled from. Pulled out of an
+   * output, the new node hangs after it; pulled out of a hook, it leads into it.
+   */
+  const onConnectEnd: OnConnectEnd = (event, state) => {
+    if (state.isValid || !state.fromHandle || !canAdd) return;
+    const target = event.target;
+    if (
+      !(target instanceof Element) ||
+      !target.classList.contains('react-flow__pane')
+    ) {
+      return;
+    }
+    const pointer = 'changedTouches' in event ? event.changedTouches[0] : event;
+    if (!pointer) return;
+    const anchor = { x: pointer.clientX, y: pointer.clientY };
+    const point = screenToFlowPosition(anchor);
+    const { nodeId, type, id } = state.fromHandle;
+    if (type === 'source') {
+      const branch = (id as Branch | null | undefined) ?? undefined;
+      if (!hasFreeOutput(nodeId, branch, nodes, edges)) return;
+      openPicker({
+        anchor,
+        position: snap({ x: point.x, y: point.y - HEADER_CENTER }),
+        link: { from: nodeId, branch },
+      });
+    } else {
+      if (edges.some((e) => e.target === nodeId)) return;
+      openPicker({
+        anchor,
+        position: snap({
+          x: point.x - NODE_WIDTH,
+          y: point.y - HEADER_CENTER,
+        }),
+        link: { to: nodeId },
+      });
+    }
   };
 
   const move = (nodeId: string) => {
@@ -555,7 +697,10 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="relative isolate h-[60vh] min-w-0 flex-1 bg-flow lg:h-auto">
+        <div
+          ref={canvasRef}
+          className="relative isolate h-[60vh] min-w-0 flex-1 bg-flow lg:h-auto"
+        >
           <RunSwell runId={null} className="absolute inset-0" />
           <ReactFlow<FlowNode, FlowEdge>
             aria-label={t('workflows.editor.canvas')}
@@ -566,6 +711,8 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onConnectEnd={onConnectEnd}
+            onPaneContextMenu={onPaneContextMenu}
             onDelete={onDelete}
             isValidConnection={isValidConnection}
             defaultEdgeOptions={defaultEdgeOptions}
@@ -580,33 +727,45 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1.4} />
             <Controls showInteractive={false} />
-            <Panel position="top-left" className="flex gap-2">
+            <Panel position="top-left">
               <ToolbarButton
-                aria-label={t('workflows.editor.addReactionLabel')}
-                isDisabled={nodes.length >= MAX_NODES}
-                onPress={() => addFromToolbar('reaction')}
+                ref={addButtonRef}
+                aria-label={t('workflows.editor.addNodeLabel')}
+                aria-haspopup="dialog"
+                isDisabled={!canAdd}
+                onPress={openFromToolbar}
               >
                 <PlusIcon className="size-4" />
-                {t('workflows.editor.addReaction')}
-              </ToolbarButton>
-              <ToolbarButton
-                aria-label={t('workflows.editor.addConditionLabel')}
-                isDisabled={hasCondition || nodes.length >= MAX_NODES}
-                onPress={() => addFromToolbar('condition')}
-              >
-                <PlusIcon className="size-4" />
-                {t('workflows.editor.addCondition')}
+                {t('workflows.editor.addNode')}
               </ToolbarButton>
             </Panel>
             <Panel
               position="bottom-center"
               className="hidden max-w-md rounded-control bg-flow/85 px-3 py-1.5 text-center text-xs text-flow-muted md:block"
             >
-              {hasCondition
-                ? `${t('workflows.editor.hint')} ${t('workflows.editor.conditionLimit')}`
-                : t('workflows.editor.hint')}
+              {t('workflows.editor.hint')}
             </Panel>
           </ReactFlow>
+          {nodes.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+              <p className="max-w-xs rounded-card border border-dashed border-flow-border bg-flow-node/80 px-5 py-4 text-center text-sm text-flow-muted">
+                {t('workflows.editor.empty')}
+              </p>
+            </div>
+          )}
+          <span
+            ref={anchorRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed size-0"
+            style={{ left: picker?.anchor.x ?? 0, top: picker?.anchor.y ?? 0 }}
+          />
+          <NodePicker
+            triggerRef={anchorRef}
+            isOpen={pickerOpen}
+            onOpenChange={setPickerOpen}
+            entries={pickerEntries}
+            onPick={addNode}
+          />
         </div>
 
         <aside
@@ -641,10 +800,8 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
                 showIssues ? issues.filter((i) => i.nodeId === selected.id) : []
               }
               onChange={updateNode}
-              onRemove={
-                selected.id === TRIGGER_ID
-                  ? undefined
-                  : () => void deleteElements({ nodes: [{ id: selected.id }] })
+              onRemove={() =>
+                void deleteElements({ nodes: [{ id: selected.id }] })
               }
               onMoveEarlier={
                 moveEarlier(selected.id, nodes, edges)

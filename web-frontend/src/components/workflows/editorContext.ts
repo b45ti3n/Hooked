@@ -20,8 +20,11 @@ export interface EditorContextValue {
   readyIds: Set<string>;
   /** Whether a new node can hang from `nodeId` (on `branch`, for a condition). */
   canAppend: (nodeId: string, branch?: Branch) => boolean;
-  /** Adds a reaction after `nodeId` and selects it. */
-  append: (nodeId: string, branch?: Branch) => void;
+  /**
+   * Opens the node picker next to `anchor`; the node picked there hangs
+   * after `nodeId` and is selected.
+   */
+  append: (nodeId: string, branch: Branch | undefined, anchor: Element) => void;
 }
 
 export const EditorContext = createContext<EditorContextValue | null>(null);
