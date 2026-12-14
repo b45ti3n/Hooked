@@ -118,7 +118,7 @@ React Aria. Style with Tailwind classes and the tokens in `src/index.css`
 ### Theme
 
 Hooked has a light mode (an Atlantic harbour: mist, deep blue, buoy orange) and a dark
-mode (the deep ocean, with amber). The workflow canvas is deep water in both. Every token
+mode (the deep ocean, with amber). The workflow canvas follows the mode too. Every token
 has a value for each mode in `src/index.css`, so a component styled with tokens works in
 both. The comment at the top of that file says what each colour is for. In short:
 

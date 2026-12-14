@@ -22,7 +22,8 @@
  *          border 3.0  white on primary 9.6
  *   dark   text 10.5   muted 6.0   accent 7.0   live 6.2   danger 6.2
  *          border 3.2  primary-contrast on primary 11.5
- *   canvas text 11.4   muted 6.5   edge 7.7 (on a node)
+ *   canvas light  text 11.2   muted 5.4   edge 5.2 (on the canvas)
+ *          dark   text 11.4   muted 6.5   edge 7.7 (on a node)
  * `--hook-line` is brighter than the accent in light: use it for the logo's
  * line only, never for text.
  */
@@ -105,20 +106,20 @@
   /* Decorative water: the sign-in waves, the swell of a run. */
   --wave: var(--deep-sea);
 
-  /* Workflow canvas: deep water, whatever the theme. */
-  --flow: #0a2236;
-  --flow-dots: #25465f;
-  --flow-node: #12324a;
-  --flow-node-hover: #1a3f5a;
-  --flow-border: #3a617c;
-  --flow-text: var(--moonlit-foam);
-  --flow-muted: var(--moonlit-muted);
-  --flow-handle: var(--moonlit-muted);
-  /* Links, hooks and the selection: the amber, whatever the theme. */
-  --flow-edge: var(--amber);
-  --flow-selected: var(--amber);
-  --flow-live: var(--plankton);
-  --flow-danger: var(--pale-crimson);
+  /* Workflow canvas: the mist of the page, with nodes of foam. */
+  --flow: var(--sea-mist);
+  --flow-dots: #a3b8be;
+  --flow-node: var(--foam);
+  --flow-node-hover: var(--foam-shade);
+  --flow-border: var(--harbour-border);
+  --flow-text: var(--harbour-ink);
+  --flow-muted: var(--harbour-muted);
+  --flow-handle: var(--harbour-muted);
+  /* Links, hooks and the selection: the orange of the highlight. */
+  --flow-edge: var(--buoy-dark);
+  --flow-selected: var(--buoy-dark);
+  --flow-live: var(--harbour-teal);
+  --flow-danger: var(--crimson);
 }
 
 [data-theme='dark'] {
@@ -155,6 +156,21 @@
 
   --hook-line: var(--amber);
   --wave: var(--plankton);
+
+  /* Workflow canvas: deeper than the cards, so the nodes stand out. */
+  --flow: #0a2236;
+  --flow-dots: #25465f;
+  --flow-node: #12324a;
+  --flow-node-hover: #1a3f5a;
+  --flow-border: #3a617c;
+  --flow-text: var(--moonlit-foam);
+  --flow-muted: var(--moonlit-muted);
+  --flow-handle: var(--moonlit-muted);
+  /* Links, hooks and the selection: the amber. */
+  --flow-edge: var(--amber);
+  --flow-selected: var(--amber);
+  --flow-live: var(--plankton);
+  --flow-danger: var(--pale-crimson);
 }
 
 /* Increase Contrast: secondary text and lines get as strong as the text. */
@@ -168,13 +184,6 @@
     --flow-muted: var(--flow-text);
     --flow-border: var(--flow-text);
   }
-}
-
-/* In deep water the light theme's orange is too dark: use the amber. */
-/* The swell follows: the light theme's deep sea blue wouldn't show there. */
-.workflow-canvas {
-  --focus: var(--flow-selected);
-  --wave: var(--flow-live);
 }
 
 /* Only the palette: Tailwind's red-500, gray-200, black… don't exist here. */
@@ -278,7 +287,7 @@
   }
 }
 
-/* Workflow canvas (React Flow): deep water, every edge in one colour. */
+/* Workflow canvas (React Flow): every edge in one colour. */
 .react-flow {
   --xy-background-color: transparent;
   --xy-background-pattern-color: var(--flow-dots);

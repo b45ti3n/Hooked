@@ -94,7 +94,7 @@ const defaultEdgeOptions = {
   type: 'line',
 } as const;
 
-/** A button of the canvas toolbar, styled for the dark canvas. */
+/** A button of the canvas toolbar, in the canvas colours. */
 function ToolbarButton(props: ComponentProps<typeof AriaButton>) {
   return (
     <AriaButton
@@ -563,7 +563,7 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="workflow-canvas relative isolate h-[60vh] min-w-0 flex-1 bg-flow lg:h-auto">
+        <div className="relative isolate h-[60vh] min-w-0 flex-1 bg-flow lg:h-auto">
           <RunSwell runId={null} className="absolute inset-0" />
           <ReactFlow<FlowNode, FlowEdge>
             aria-label={t('workflows.editor.canvas')}
