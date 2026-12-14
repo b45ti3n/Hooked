@@ -5,6 +5,7 @@ import { useServicesErrorMessage } from '../services/useServicesErrorMessage';
 import { FormAlert } from './FormAlert';
 import { ServiceIcon } from './ServiceIcon';
 import { Button } from './ui/Button';
+import { AlertIcon } from './ui/icons';
 import { ConfirmBody, DialogTrigger, Modal } from './ui/Modal';
 
 type Status = { label: string; tone: 'ok' | 'danger' | 'muted' };
@@ -12,7 +13,7 @@ type Status = { label: string; tone: 'ok' | 'danger' | 'muted' };
 /** Plain text, no pill: only a connection to redo stands out. */
 const statusTone: Record<Status['tone'], string> = {
   ok: 'text-text',
-  danger: 'font-medium text-danger',
+  danger: 'font-semibold text-danger',
   muted: 'text-muted',
 };
 
@@ -90,14 +91,14 @@ export function ServiceRow({
   return (
     <article
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-xl border border-line bg-surface px-5 py-4 text-text"
+      className="flex flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4 text-text"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <ServiceIcon icon={service.icon} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h2 id={titleId} className="font-semibold">
+              <h2 id={titleId} className="font-bold">
                 {service.name}
               </h2>
               <p className="text-xs text-muted">
@@ -115,7 +116,12 @@ export function ServiceRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:shrink-0 sm:justify-end">
-          <p className={`text-sm ${statusTone[status.tone]}`}>{status.label}</p>
+          <p
+            className={`flex items-center gap-1.5 text-sm ${statusTone[status.tone]}`}
+          >
+            {status.tone === 'danger' && <AlertIcon />}
+            {status.label}
+          </p>
           {usesAccount && (
             <div className="flex flex-wrap gap-2">
               {!isActive && (

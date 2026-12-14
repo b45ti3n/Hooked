@@ -43,6 +43,35 @@ export const CheckMarkIcon = (props: IconProps) => (
   </Icon>
 );
 
+/** Something went wrong. Goes with every error, so it doesn't rely on red. */
+export const AlertIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 7v6" />
+    <path d="M12 16.75v.01" />
+  </Icon>
+);
+
+/** A wave: a workflow that runs. */
+export const WaveIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M2 13c3.300-5.500 6.700-5.500 10 0s6.700 5.500 10 0" />
+  </Icon>
+);
+
+export const ClockIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+);
+
+export const MinusIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 12h12" />
+  </Icon>
+);
+
 export const CloseIcon = (props: IconProps) => (
   <Icon {...props}>
     <path d="M18 6 6 18" />

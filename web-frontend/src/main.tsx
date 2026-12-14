@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/nunito';
 import './index.css';
 import i18n from './i18n';
 import { api } from './api/client';

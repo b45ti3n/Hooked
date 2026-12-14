@@ -40,7 +40,7 @@ const HOOK_JOIN = 3;
 /**
  * The hook other nodes link into, on the left of every node but the trigger.
  * The incoming line ends at its eye and its bend catches the edge of the
- * node, so a linked node looks hooked. Blue like the lines once something
+ * node, so a linked node looks hooked. Amber like the lines once something
  * hangs from it, muted while it waits for a link.
  */
 function HookHandle() {
@@ -91,7 +91,7 @@ function AppendButton({
         event.stopPropagation();
         append(nodeId, branch);
       }}
-      className={`nodrag nopan absolute flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-flow-border bg-flow-node text-flow-muted transition-colors outline-none hover:border-flow-edge hover:text-flow-edge focus-visible:outline-2 focus-visible:outline-focus ${className}`}
+      className={`nodrag nopan absolute flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-flow-border bg-flow-node text-flow-muted transition-colors outline-none hover:border-flow-edge hover:text-flow-edge focus-visible:outline-3 focus-visible:outline-focus ${className}`}
     >
       <PlusIcon className="size-3.5" />
     </button>
@@ -201,7 +201,7 @@ function FieldList({
   const hidden = fields.length - MAX_FIELDS;
   return (
     <div className="px-3 pb-2.5">
-      <dl className="flex flex-col gap-0.5 rounded-md bg-flow px-2 py-1.5 text-xs">
+      <dl className="flex flex-col gap-0.5 rounded-control bg-flow px-2 py-1.5 text-xs">
         {fields.slice(0, MAX_FIELDS).map((field) => (
           <FieldRow
             key={field.name}
@@ -237,7 +237,7 @@ function StatusMark({ id }: { id: string }) {
   }
   if (readyIds.has(id)) {
     return (
-      <span className="shrink-0 text-flow-edge">
+      <span className="shrink-0 text-flow-live">
         <CheckIcon />
       </span>
     );
@@ -251,7 +251,7 @@ function StatusMark({ id }: { id: string }) {
 }
 
 /**
- * A trigger, reaction or condition on the canvas: a dark card with its
+ * A trigger, reaction or condition on the canvas: a card with its
  * service's icon, its name and service, a handle on the left to link into it
  * and one on the right to link out of it (one per branch for a condition).
  */
@@ -267,7 +267,7 @@ export function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
   return (
     <div
       className={[
-        'relative w-56 rounded-lg border bg-flow-node text-flow-text shadow-lg shadow-scrim/60 transition-[border-color,box-shadow]',
+        'relative w-56 rounded-card border bg-flow-node text-flow-text transition-[border-color,box-shadow]',
         selected
           ? 'border-flow-selected ring-3 ring-flow-selected/25'
           : hasIssues
@@ -278,9 +278,7 @@ export function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       <div className="flex items-center gap-3 px-3 py-2.5">
         <NodeTile node={node} service={service} />
         <div className="min-w-0 flex-1 text-left">
-          <p className="truncate text-sm leading-tight font-semibold">
-            {title}
-          </p>
+          <p className="truncate text-sm leading-tight font-bold">{title}</p>
           <p className="truncate text-xs leading-tight text-flow-muted">
             {subtitle}
           </p>

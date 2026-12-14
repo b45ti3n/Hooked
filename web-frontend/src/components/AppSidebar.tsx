@@ -20,11 +20,11 @@ import {
 } from './ui/icons';
 
 const focusRing =
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /**
  * One entry of the main nav. The current page gets a filled row, a heavier
- * weight and a blue icon, so it doesn't rely on colour alone.
+ * weight and an orange icon, so it doesn't rely on colour alone.
  */
 function NavLink({
   to,
@@ -41,9 +41,9 @@ function NavLink({
     <Link
       to={to}
       onClick={onNavigate}
-      className={`flex min-h-9 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-text/5 hover:text-text ${focusRing}`}
+      className={`flex min-h-11 items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-text/5 hover:text-text ${focusRing}`}
       activeProps={{
-        className: '!bg-sidebar-active !font-semibold !text-text',
+        className: '!bg-sidebar-active !font-extrabold !text-text',
       }}
     >
       <span className="flex in-aria-[current=page]:text-accent">{icon}</span>
@@ -124,13 +124,13 @@ export function AppSidebar() {
           <Button
             variant="ghost"
             aria-label={t('nav.openMenu')}
-            className="size-10 !px-0"
+            className="size-11 !px-0"
           >
             <MenuIcon className="size-5" />
           </Button>
           <ModalOverlay
             isDismissable
-            className="fixed inset-0 z-40 bg-scrim/50"
+            className="fixed inset-0 z-40 bg-scrim/60 data-[entering]:animate-scrim-in data-[exiting]:animate-scrim-out"
           >
             <Modal className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-sidebar text-text shadow-xl shadow-scrim/30">
               <Dialog
@@ -143,7 +143,7 @@ export function AppSidebar() {
                       variant="ghost"
                       aria-label={t('nav.closeMenu')}
                       onPress={close}
-                      className="absolute top-3 right-3 size-10 !px-0"
+                      className="absolute top-3 right-3 size-11 !px-0"
                     >
                       <CloseIcon className="size-5" />
                     </Button>

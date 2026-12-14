@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** The Hooked hook. Drawn in the current text colour, hanging from a blue line (`--hook-line`). */
+/** The Hooked hook. Drawn in the current text colour, hanging from the fishing line (`--hook-line`). */
 export function HookIcon({
   className,
   style,
@@ -37,9 +37,9 @@ export function Logo({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
     <span
-      className={`inline-flex items-center gap-2 font-bold tracking-tight ${className ?? ''}`}
+      className={`inline-flex items-center gap-2 font-extrabold tracking-tight ${className ?? ''}`}
     >
-      <HookIcon className="h-[1.6em] w-auto" />
+      <HookIcon className="h-[1.6em] w-auto text-primary" />
       {t('app.name')}
     </span>
   );

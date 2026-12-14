@@ -6,7 +6,6 @@ import {
   Checkbox,
   CheckboxGroup,
   ComboBox,
-  FieldError,
   Header,
   Input,
   Label,
@@ -26,12 +25,12 @@ import type { Reference } from '../../workflows/graph';
 import {
   controlClass,
   descriptionClass,
-  errorClass,
   labelClass,
   linkClass,
   listItemClass,
   popoverClass,
 } from '../ui/fieldStyles';
+import { FieldErrorMessage } from '../ui/FieldErrorMessage';
 import { ChevronDownIcon, RefreshIcon } from '../ui/icons';
 import { Select } from '../ui/Select';
 import { useParamOptions, type OptionsState } from './useParamOptions';
@@ -74,7 +73,7 @@ function InsertValueMenu({
         // Not the trigger of a ComboBox it may sit in.
         slot={null}
         aria-label={t('workflows.inspector.insertInto', { field })}
-        className="flex h-7 min-w-7 cursor-default items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium text-accent outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
+        className="flex h-7 min-w-7 cursor-default items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
       >
         {'{ }'}
       </AriaButton>
@@ -194,7 +193,7 @@ export function TemplateField({
           {description}
         </Text>
       )}
-      <FieldError className={errorClass}>{error}</FieldError>
+      <FieldErrorMessage>{error}</FieldErrorMessage>
     </AriaTextField>
   );
 }
@@ -216,7 +215,7 @@ function OptionsHint({
     <AriaButton
       slot={null}
       onPress={onRetry}
-      className={`ml-1 cursor-default ${linkClass} data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:text-accent-hover`}
+      className={`ml-1 cursor-default ${linkClass} data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-accent-hover`}
     >
       {t('workflows.inspector.options.retry')}
     </AriaButton>
@@ -347,7 +346,7 @@ export function OptionsField({
               aria-label={t('workflows.inspector.options.reload', {
                 field: label,
               })}
-              className="flex size-7 cursor-default items-center justify-center rounded-md text-accent outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
+              className="flex size-7 cursor-default items-center justify-center rounded-md text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"
             >
               <RefreshIcon className="size-3.5" />
             </AriaButton>
@@ -372,7 +371,7 @@ export function OptionsField({
         />
         <AriaButton
           aria-label={t('workflows.inspector.options.show', { field: label })}
-          className="absolute inset-y-0 right-0 flex w-9 cursor-default items-center justify-center rounded-r-md text-muted outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:text-text"
+          className="absolute inset-y-0 right-0 flex w-9 cursor-default items-center justify-center rounded-r-control text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:text-text"
         >
           <ChevronDownIcon />
         </AriaButton>
@@ -388,7 +387,7 @@ export function OptionsField({
         siblings={siblings}
         onRetry={reload}
       />
-      <FieldError className={errorClass}>{error}</FieldError>
+      <FieldErrorMessage>{error}</FieldErrorMessage>
       <Popover className={`min-w-(--trigger-width) ${popoverClass}`}>
         <ListBox
           className="max-h-60 overflow-auto p-1 outline-none"
@@ -487,7 +486,7 @@ export function ParamField({
             <Checkbox
               key={option}
               value={option}
-              className="min-h-7 cursor-default rounded-full border border-border/60 px-3 py-1 text-xs font-medium transition-colors outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[selected]:border-accent data-[selected]:bg-accent data-[selected]:text-accent-contrast"
+              className="min-h-7 cursor-default rounded-full border border-border px-3 py-1 text-xs font-semibold transition-colors outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[selected]:border-accent data-[selected]:bg-accent data-[selected]:text-accent-contrast"
             >
               {option}
             </Checkbox>
@@ -498,7 +497,7 @@ export function ParamField({
             {schema.description}
           </Text>
         )}
-        <FieldError className={errorClass}>{error}</FieldError>
+        <FieldErrorMessage>{error}</FieldErrorMessage>
       </CheckboxGroup>
     );
   }
@@ -560,7 +559,7 @@ export function ParamField({
             {schema.description}
           </Text>
         )}
-        <FieldError className={errorClass}>{error}</FieldError>
+        <FieldErrorMessage>{error}</FieldErrorMessage>
       </AriaTextField>
     );
   }

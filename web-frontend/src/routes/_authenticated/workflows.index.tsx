@@ -52,12 +52,12 @@ function WorkflowsPage() {
         ))}
         <Link
           to="/workflows/new"
-          className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-on-canvas-muted/60 p-5 text-center text-on-canvas transition-colors outline-none hover:border-on-canvas hover:bg-on-canvas/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-border bg-canvas p-5 text-center text-on-canvas transition-colors outline-none hover:border-on-canvas hover:bg-subtle focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-on-canvas/15">
             <PlusIcon className="size-5" />
           </span>
-          <span className="text-lg font-semibold">{t('workflows.new')}</span>
+          <span className="text-lg font-bold">{t('workflows.new')}</span>
           <span className="text-sm text-on-canvas-muted">
             {t('workflows.newHint')}
           </span>

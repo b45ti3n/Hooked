@@ -117,13 +117,23 @@ React Aria. Style with Tailwind classes and the tokens in `src/index.css`
 
 ### Theme
 
-Hooked has a light mode (beach-to-deep-water palette, teal app area) and a dark mode
-(deep-sea palette). Every token has a value for each mode in `src/index.css`, so a
-component styled with tokens works in both. Text on the app area uses
-`text-on-canvas`, and the `on-canvas` class keeps focus rings visible there. When you
-add or change a token, check its contrast for both modes (WCAG AA: 4.5:1 for text,
-3:1 for borders and focus rings). The user picks light, dark or system in the
-sidebar; the choice is saved in `localStorage` (`src/theme.ts`).
+Hooked has a light mode (an Atlantic harbour: mist, deep blue, buoy orange) and a dark
+mode (the deep ocean, with amber). The workflow canvas is deep water in both. Every token
+has a value for each mode in `src/index.css`, so a component styled with tokens works in
+both. The comment at the top of that file says what each colour is for. In short:
+
+- `primary` is for the main action of a view, `accent` for links, focus and selection,
+  `live` for what is on or running.
+- `danger` always comes with an icon (`AlertIcon`, `FieldErrorMessage`, `FormAlert`),
+  because it is close to the orange.
+- Corners go by role: `rounded-full` for buttons, `rounded-control` for fields,
+  `rounded-card` for cards, `rounded-dialog` for dialogs. Only what floats (dialogs,
+  menus, toasts) has a shadow.
+
+When you add or change a token, check its contrast for both modes (WCAG: 7:1 for main
+text, 4.5:1 for other text, 3:1 for control borders and focus rings). The font is Nunito,
+served with the app. The user picks light, dark or system in the sidebar; the choice is
+saved in `localStorage` (`src/theme.ts`).
 
 Show a toast from anywhere, including outside React:
 

@@ -23,7 +23,7 @@ export function ServiceIcon({
   return (
     <span
       aria-hidden="true"
-      className={`flex ${sizes[size].tile} shrink-0 items-center justify-center rounded-md`}
+      className={`flex ${sizes[size].tile} shrink-0 items-center justify-center rounded-control`}
       style={{
         backgroundColor: `color-mix(in srgb, ${icon.color} 16%, transparent)`,
       }}

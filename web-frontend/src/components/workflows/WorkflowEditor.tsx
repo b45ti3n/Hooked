@@ -34,7 +34,6 @@ import {
   Input,
   Label,
   TextField as AriaTextField,
-  FieldError,
 } from 'react-aria-components';
 import type { Catalog } from '../../services';
 import {
@@ -75,6 +74,7 @@ import {
 } from '../../workflows/useWorkflowMessages';
 import { FormAlert } from '../FormAlert';
 import { Button } from '../ui/Button';
+import { FieldErrorMessage } from '../ui/FieldErrorMessage';
 import { ArrowLeftIcon, PlusIcon } from '../ui/icons';
 import { ConfirmBody, DialogTrigger, Modal } from '../ui/Modal';
 import { Switch } from '../ui/Switch';
@@ -96,7 +96,7 @@ function ToolbarButton(props: ComponentProps<typeof AriaButton>) {
   return (
     <AriaButton
       {...props}
-      className="inline-flex min-h-9 cursor-default items-center gap-2 rounded-md border border-flow-border bg-flow-node px-3 py-1.5 text-sm font-medium text-flow-text shadow-lg shadow-scrim/50 transition-colors outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:border-flow-muted/60 data-[hovered]:bg-flow-node-hover"
+      className="inline-flex min-h-11 cursor-default items-center gap-2 rounded-full border border-flow-border bg-flow-node px-4 py-1.5 text-sm font-bold text-flow-text transition-colors outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[focus-visible]:outline-3 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus data-[hovered]:border-flow-muted/60 data-[hovered]:bg-flow-node-hover"
     />
   );
 }
@@ -469,7 +469,7 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 md:px-6">
         <Link
           to="/workflows"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-md pr-2 text-sm font-medium text-on-canvas-muted outline-none hover:text-on-canvas focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-control pr-2 text-sm font-semibold text-on-canvas-muted outline-none hover:text-on-canvas focus-visible:outline-3 focus-visible:outline-focus"
         >
           <ArrowLeftIcon />
           {t('workflows.editor.back')}
@@ -488,11 +488,9 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
           <Input
             placeholder={t('workflows.editor.namePlaceholder')}
             maxLength={MAX_NAME + 20}
-            className="w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-xl font-semibold text-on-canvas outline-none placeholder:text-on-canvas-muted hover:border-border/60 data-[focused]:border-accent data-[invalid]:border-danger"
+            className="min-h-11 w-full rounded-control border border-transparent bg-transparent px-2 py-1 text-xl font-extrabold text-on-canvas outline-none placeholder:text-on-canvas-muted hover:border-border data-[focused]:border-accent data-[invalid]:border-danger"
           />
-          <FieldError className="px-2 text-sm text-danger">
-            {nameIssue}
-          </FieldError>
+          <FieldErrorMessage>{nameIssue}</FieldErrorMessage>
         </AriaTextField>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -577,7 +575,7 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
                 isDisabled={nodes.length >= MAX_NODES}
                 onPress={() => addFromToolbar('reaction')}
               >
-                <PlusIcon className="size-4 text-flow-edge" />
+                <PlusIcon className="size-4" />
                 {t('workflows.editor.addReaction')}
               </ToolbarButton>
               <ToolbarButton
@@ -585,13 +583,13 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
                 isDisabled={hasCondition || nodes.length >= MAX_NODES}
                 onPress={() => addFromToolbar('condition')}
               >
-                <PlusIcon className="size-4 text-flow-edge" />
+                <PlusIcon className="size-4" />
                 {t('workflows.editor.addCondition')}
               </ToolbarButton>
             </Panel>
             <Panel
               position="bottom-center"
-              className="hidden max-w-md rounded-md bg-flow/85 px-3 py-1.5 text-center text-xs text-flow-muted md:block"
+              className="hidden max-w-md rounded-control bg-flow/85 px-3 py-1.5 text-center text-xs text-flow-muted md:block"
             >
               {hasCondition
                 ? `${t('workflows.editor.hint')} ${t('workflows.editor.conditionLimit')}`

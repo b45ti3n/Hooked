@@ -5,14 +5,30 @@ import type { Catalog } from '../../services';
 import type { WorkflowsApi, WorkflowSummary } from '../../workflows';
 import { useWorkflowsErrorMessage } from '../../workflows/useWorkflowMessages';
 import { FormAlert } from '../FormAlert';
+import {
+  AlertIcon,
+  CheckMarkIcon,
+  ClockIcon,
+  MinusIcon,
+  WaveIcon,
+} from '../ui/icons';
 import { Switch } from '../ui/Switch';
 
 const runTone = {
   never: 'text-muted',
   queued: 'text-muted',
-  running: 'text-accent',
+  running: 'text-live',
   succeeded: 'text-success',
   failed: 'text-danger',
+} as const;
+
+/** The status also shows by shape, not by colour alone. */
+const runIcon = {
+  never: MinusIcon,
+  queued: ClockIcon,
+  running: WaveIcon,
+  succeeded: CheckMarkIcon,
+  failed: AlertIcon,
 } as const;
 
 /**
@@ -50,6 +66,7 @@ export function WorkflowCard({
     triggerService?.actions.find((a) => a.id === workflow.trigger.action)
       ?.name ?? workflow.trigger.action;
   const run = workflow.lastRun?.status ?? 'never';
+  const RunIcon = runIcon[run];
   const titleId = `workflow-${workflow.id}`;
 
   const toggle = async (next: boolean) => {
@@ -70,20 +87,20 @@ export function WorkflowCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="relative flex min-h-48 flex-col gap-3 rounded-xl border border-line bg-surface p-5 text-text shadow-sm shadow-scrim/5 transition-[border-color,box-shadow] has-[a:hover]:border-accent has-[a:hover]:shadow-md has-[a:hover]:shadow-scrim/10"
+      className="relative flex min-h-48 flex-col gap-3 rounded-card border border-line bg-surface p-5 text-text transition-colors has-[a:hover]:border-accent"
     >
-      <h2 id={titleId} className="pr-14 text-lg leading-snug font-semibold">
+      <h2 id={titleId} className="pr-14 text-lg leading-snug font-bold">
         <Link
           to="/workflows/$workflowId"
           params={{ workflowId: workflow.id }}
-          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
+          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
         >
           {workflow.name}
         </Link>
       </h2>
 
       <p className="-mt-1 text-sm text-muted">
-        <span className="font-medium text-text">
+        <span className="font-semibold text-text">
           {triggerService?.name ?? workflow.trigger.service}
         </span>
         {' · '}
@@ -99,20 +116,21 @@ export function WorkflowCard({
         {workflow.services.map((id) => (
           <li
             key={id}
-            className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-text"
+            className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-text"
           >
             {serviceName(id)}
           </li>
         ))}
       </ul>
 
-      <div className="mt-auto flex flex-col gap-1 text-xs">
+      <div className="mt-auto flex flex-col gap-1 text-sm font-semibold">
         <p className={`flex items-center gap-2 ${runTone[run]}`}>
-          <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+          <RunIcon />
           {t(`workflows.lastRun.${run}`)}
         </p>
         {workflow.blockedBy.length > 0 && (
-          <p className="text-danger">
+          <p className="flex items-start gap-2 text-danger">
+            <AlertIcon className="mt-0.5 size-4" />
             {t('workflows.blocked', {
               services: workflow.blockedBy.map(serviceName).join(', '),
             })}
@@ -128,7 +146,7 @@ export function WorkflowCard({
         isDisabled={busy}
         onChange={(next) => void toggle(next)}
         aria-label={t('workflows.enabledLabel', { name: workflow.name })}
-        className="absolute top-3.5 right-4 z-10"
+        className="absolute top-2.5 right-4 z-10"
       />
     </article>
   );

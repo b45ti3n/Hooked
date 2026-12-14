@@ -3,128 +3,158 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * The palette: black and white lead, blue follows.
- *  - Main: black or white, by theme. Text, primary buttons, the page.
- *  - Secondary: blue. What's interactive or selected: links, focus, the
- *    selection, links between nodes, the logo's line.
- *  - Third: the other of black and white. The background in light, black in
- *    dark, so the main colour always stands out on it.
- * Red and green are kept for danger and success. These are the only colours
- * of the app: every token below is one of them (or a mix of two), and
- * Tailwind's own colours are switched off further down, so a component can't
- * reach for another. Service logos, which come from the catalogue, are the one
- * exception.
+ * The palette: an Atlantic harbour by day, the deep ocean by night.
+ *  - Water: the page, the sidebar and the cards. In light, mist under foam; in
+ *    dark, panels get lighter as they come closer to the surface.
+ *  - Main: deep sea blue (pale light in dark). The primary buttons, the hook.
+ *  - Highlight: buoy orange (amber in dark). Links, focus, the selection,
+ *    links between nodes and the fishing line, and nothing else.
+ *  - Live: teal. Switches that are on, workflows that run.
+ * Crimson and green are kept for danger and success; crimson always comes with
+ * an icon, since it isn't far from the orange. These are the only colours of
+ * the app: every token below is one of them (or a mix of two), and Tailwind's
+ * own colours are switched off further down, so a component can't reach for
+ * another. Service logos, which come from the catalogue, are the one exception.
  *
- * Contrast (WCAG), text on its usual background:
- *   light  ink on white 19.9    muted on white 7.7      blue-600 on white 5.2
- *          white on ink 19.9 (buttons)                  danger on subtle 5.9
- *   dark   ink on surface 16.1  muted on surface 6.9    blue-400 on surface 7.0
- *          ink on paper 18.1 (buttons)                  danger on subtle 7.6
- *   canvas blue-400 on black 7.8 (links, selection)
+ * Contrast (WCAG): 7:1 for the main text, 4.5:1 for other text, 3:1 for the
+ * lines of controls and the focus ring. Lowest values, on the sidebar or page:
+ *   light  text 10.0   muted 4.9   accent 4.7   live 4.7   danger 5.5
+ *          border 3.0  white on primary 9.6
+ *   dark   text 10.5   muted 6.0   accent 7.0   live 6.2   danger 6.2
+ *          border 3.2  primary-contrast on primary 11.5
+ *   canvas text 11.4   muted 6.5   edge 7.7 (on a node)
+ * `--hook-line` is brighter than the accent in light: use it for the logo's
+ * line only, never for text.
  */
 :root {
-  --white: #ffffff;
-  --gray-100: #f4f4f5;
-  --gray-200: #e4e4e7;
-  --gray-400: #a1a1aa;
-  --gray-500: #71717a;
-  --gray-600: #52525b;
-  --gray-700: #3f3f46;
-  --gray-800: #27272a;
-  --gray-900: #18181b;
-  --gray-950: #09090b;
-  --blue-600: #2563eb;
-  --blue-400: #60a5fa;
-  --red-600: #b3263a;
-  --red-300: #ff9eaa;
-  --green-700: #17704a;
-  --green-300: #7dd6a6;
+  --sea-mist: #dfe9ea;
+  --wet-slate: #d0dee1;
+  --slate-wash: #bfd1d6;
+  --slate-line: #c3d3d7;
+  --foam: #f8fbfb;
+  --foam-shade: #e8f0f1;
+  --harbour-ink: #10303e;
+  --harbour-muted: #466069;
+  --harbour-border: #66818a;
+  --deep-sea: #1c4a60;
+  --deep-sea-dark: #123648;
+  --buoy: #c9541a;
+  --buoy-dark: #a0400d;
+  --harbour-teal: #1b6965;
+  --crimson: #a3163f;
+  --kelp: #22694a;
+
+  --deep-water: #071a2b;
+  --midwater: #0a2135;
+  --near-surface: #0f2b42;
+  --shallows: #173852;
+  --water-line: #21455f;
+  --moonlit-foam: #e3f0f4;
+  --moonlit-muted: #a0bac8;
+  --moonlit-border: #6588a0;
+  --pale-light: #a9d8ea;
+  --pale-light-bright: #c9e8f3;
+  --amber: #ffb74a;
+  --plankton: #62c9c0;
+  --pale-crimson: #ff9db4;
+  --sea-glass: #8fdcae;
 }
 
 :root {
   color-scheme: light;
 
   /* The page, and the text right on it. */
-  --canvas: var(--white);
-  --on-canvas: var(--gray-950);
-  --on-canvas-muted: var(--gray-600);
+  --canvas: var(--sea-mist);
+  --on-canvas: var(--harbour-ink);
+  --on-canvas-muted: var(--harbour-muted);
 
-  --sidebar: var(--gray-100);
-  --sidebar-active: var(--gray-200);
+  --sidebar: var(--wet-slate);
+  --sidebar-active: var(--slate-wash);
 
   /* Cards, panels, dialogs and the controls inside them. */
-  --surface: var(--white);
-  --subtle: var(--gray-100);
-  --text: var(--gray-950);
-  --muted: var(--gray-600);
+  --surface: var(--foam);
+  --subtle: var(--foam-shade);
+  --text: var(--harbour-ink);
+  --muted: var(--harbour-muted);
   /* Lines of inputs (3:1 at least); `--line` outlines cards and splits groups. */
-  --border: var(--gray-500);
-  --line: var(--gray-200);
+  --border: var(--harbour-border);
+  --line: var(--slate-line);
 
   /* The main colour: the most likely action of a view. */
-  --primary: var(--gray-950);
-  --primary-hover: var(--gray-700);
-  --primary-contrast: var(--white);
+  --primary: var(--deep-sea);
+  --primary-hover: var(--deep-sea-dark);
+  --primary-contrast: #ffffff;
 
-  /* The secondary colour: links, focus, selection. */
-  --accent: var(--blue-600);
-  --accent-hover: color-mix(in srgb, var(--blue-600) 80%, var(--gray-950));
-  --accent-contrast: var(--white);
+  /* The highlight: links, focus, selection. */
+  --accent: var(--buoy-dark);
+  --accent-hover: color-mix(in srgb, var(--buoy-dark) 80%, var(--harbour-ink));
+  --accent-contrast: #ffffff;
 
-  --danger: var(--red-600);
-  --danger-hover: color-mix(in srgb, var(--red-600) 82%, var(--gray-950));
-  --danger-contrast: var(--white);
-  --success: var(--green-700);
+  /* On, or running. */
+  --live: var(--harbour-teal);
+
+  --danger: var(--crimson);
+  --danger-hover: color-mix(in srgb, var(--crimson) 82%, var(--harbour-ink));
+  --danger-contrast: #ffffff;
+  --success: var(--kelp);
 
   --focus: var(--accent);
-  --scrim: var(--gray-950);
+  --scrim: var(--deep-water);
   /* The fishing line of the logo. */
-  --hook-line: var(--accent);
+  --hook-line: var(--buoy);
+  /* Decorative water: the sign-in waves. */
+  --wave: var(--deep-sea);
 
-  /* Workflow canvas: a black board, whatever the theme. */
-  --flow: var(--gray-950);
-  --flow-dots: var(--gray-700);
-  --flow-node: var(--gray-900);
-  --flow-node-hover: var(--gray-800);
-  --flow-border: var(--gray-700);
-  --flow-text: var(--gray-100);
-  --flow-muted: var(--gray-400);
-  --flow-handle: var(--gray-400);
-  /* Links, hooks, conditions and the selection: the blue, bright for black. */
-  --flow-edge: var(--blue-400);
-  --flow-selected: var(--blue-400);
-  --flow-danger: var(--red-300);
+  /* Workflow canvas: deep water, whatever the theme. */
+  --flow: #0a2236;
+  --flow-dots: #25465f;
+  --flow-node: #12324a;
+  --flow-node-hover: #1a3f5a;
+  --flow-border: #3a617c;
+  --flow-text: var(--moonlit-foam);
+  --flow-muted: var(--moonlit-muted);
+  --flow-handle: var(--moonlit-muted);
+  /* Links, hooks and the selection: the amber, whatever the theme. */
+  --flow-edge: var(--amber);
+  --flow-selected: var(--amber);
+  --flow-live: var(--plankton);
+  --flow-danger: var(--pale-crimson);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --canvas: var(--gray-950);
-  --on-canvas: var(--gray-100);
-  --on-canvas-muted: var(--gray-400);
+  --canvas: var(--deep-water);
+  --on-canvas: var(--moonlit-foam);
+  --on-canvas-muted: var(--moonlit-muted);
 
-  --sidebar: var(--gray-900);
-  --sidebar-active: var(--gray-800);
+  --sidebar: var(--midwater);
+  --sidebar-active: var(--shallows);
 
-  --surface: var(--gray-900);
-  --subtle: var(--gray-800);
-  --text: var(--gray-100);
-  --muted: var(--gray-400);
-  --border: var(--gray-500);
-  --line: var(--gray-800);
+  --surface: var(--near-surface);
+  --subtle: var(--shallows);
+  --text: var(--moonlit-foam);
+  --muted: var(--moonlit-muted);
+  --border: var(--moonlit-border);
+  --line: var(--water-line);
 
-  --primary: var(--gray-100);
-  --primary-hover: var(--gray-200);
-  --primary-contrast: var(--gray-950);
+  --primary: var(--pale-light);
+  --primary-hover: var(--pale-light-bright);
+  --primary-contrast: var(--deep-water);
 
-  --accent: var(--blue-400);
-  --accent-hover: color-mix(in srgb, var(--blue-400) 75%, var(--white));
-  --accent-contrast: var(--gray-950);
+  --accent: var(--amber);
+  --accent-hover: color-mix(in srgb, var(--amber) 75%, #ffffff);
+  --accent-contrast: var(--deep-water);
 
-  --danger: var(--red-300);
-  --danger-hover: color-mix(in srgb, var(--red-300) 75%, var(--white));
-  --danger-contrast: var(--gray-950);
-  --success: var(--green-300);
+  --live: var(--plankton);
+
+  --danger: var(--pale-crimson);
+  --danger-hover: color-mix(in srgb, var(--pale-crimson) 75%, #ffffff);
+  --danger-contrast: var(--deep-water);
+  --success: var(--sea-glass);
+
+  --hook-line: var(--amber);
+  --wave: var(--plankton);
 }
 
 /* Increase Contrast: secondary text and lines get as strong as the text. */
@@ -136,11 +166,11 @@
     --line: var(--border);
     --on-canvas-muted: var(--on-canvas);
     --flow-muted: var(--flow-text);
-    --flow-border: var(--gray-400);
+    --flow-border: var(--flow-text);
   }
 }
 
-/* On the black board the light theme's blue is too dark: use the bright one. */
+/* In deep water the light theme's orange is too dark: use the amber. */
 .workflow-canvas {
   --focus: var(--flow-selected);
 }
@@ -151,7 +181,18 @@
 }
 
 @theme inline {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Nunito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Corners by role; buttons, switches and tags are pills (rounded-full). */
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-dialog: 1.5rem;
+
+  --animate-dialog-in: dialog-in 220ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  --animate-dialog-out: dialog-in 120ms ease-in reverse;
+  --animate-scrim-in: scrim-in 160ms ease-out;
+  --animate-scrim-out: scrim-in 120ms ease-in reverse;
 
   --color-canvas: var(--canvas);
   --color-on-canvas: var(--on-canvas);
@@ -170,6 +211,8 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-contrast: var(--accent-contrast);
+  --color-live: var(--live);
+  --color-wave: var(--wave);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-contrast: var(--danger-contrast);
@@ -185,7 +228,21 @@
   --color-flow-handle: var(--flow-handle);
   --color-flow-edge: var(--flow-edge);
   --color-flow-selected: var(--flow-selected);
+  --color-flow-live: var(--flow-live);
   --color-flow-danger: var(--flow-danger);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @layer base {
@@ -205,7 +262,7 @@
   }
 }
 
-/* Workflow canvas (React Flow): a dark board, every edge in one colour. */
+/* Workflow canvas (React Flow): deep water, every edge in one colour. */
 .react-flow {
   --xy-background-color: transparent;
   --xy-background-pattern-color: var(--flow-dots);
@@ -238,11 +295,11 @@
 .react-flow__controls {
   overflow: hidden;
   border: 1px solid var(--flow-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
 }
 
 .react-flow__controls-button:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -251,9 +308,9 @@
 }
 
 .react-flow__node:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
 }
 
 /* A selected edge keeps the colour, and only gets thicker with a soft glow. */

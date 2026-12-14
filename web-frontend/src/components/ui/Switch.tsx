@@ -10,21 +10,19 @@ export interface SwitchProps extends Omit<AriaSwitchProps, 'children'> {
 }
 
 /**
- * An on / off switch: green and to the right when on, so the state shows by
+ * An on / off switch: teal and to the right when on, so the state shows by
  * position as well as colour.
  */
 export function Switch({ children, className, ...props }: SwitchProps) {
   return (
     <AriaSwitch
       {...props}
-      className={`group flex min-h-9 cursor-default items-center gap-2 text-sm outline-none data-[disabled]:opacity-50 ${className ?? ''}`}
+      className={`group flex min-h-11 cursor-default items-center gap-2 text-sm outline-none data-[disabled]:opacity-50 ${className ?? ''}`}
     >
       <span
-        className={`flex h-6 w-11 shrink-0 items-center rounded-full border border-border/60 bg-subtle p-0.5 transition-colors group-data-[focus-visible]:outline-2 group-data-[focus-visible]:outline-offset-2 group-data-[focus-visible]:outline-focus group-data-[selected]:border-success group-data-[selected]:bg-success`}
+        className={`flex h-7 w-12 shrink-0 items-center rounded-full border border-border bg-subtle p-[3px] transition-colors group-data-[focus-visible]:outline-3 group-data-[focus-visible]:outline-offset-2 group-data-[focus-visible]:outline-focus group-data-[selected]:border-live group-data-[selected]:bg-live`}
       >
-        <span
-          className={`size-4.5 rounded-full bg-surface shadow-sm shadow-scrim/30 transition-transform group-data-[selected]:translate-x-5 dark:bg-text`}
-        />
+        <span className="size-5 rounded-full bg-border transition-[translate,background-color] duration-200 ease-[cubic-bezier(0.3,1.5,0.6,1)] group-data-[selected]:translate-x-5 group-data-[selected]:bg-surface" />
       </span>
       {children}
     </AriaSwitch>

@@ -1,5 +1,4 @@
 import {
-  FieldError,
   Input,
   Label,
   Text,
@@ -7,12 +6,8 @@ import {
   type TextFieldProps as AriaTextFieldProps,
   type ValidationResult,
 } from 'react-aria-components';
-import {
-  controlClass,
-  descriptionClass,
-  errorClass,
-  labelClass,
-} from './fieldStyles';
+import { controlClass, descriptionClass, labelClass } from './fieldStyles';
+import { FieldErrorMessage } from './FieldErrorMessage';
 
 export interface TextFieldProps extends AriaTextFieldProps {
   label: string;
@@ -42,7 +37,7 @@ export function TextField({
           {description}
         </Text>
       )}
-      <FieldError className={errorClass}>{errorMessage}</FieldError>
+      <FieldErrorMessage>{errorMessage}</FieldErrorMessage>
     </AriaTextField>
   );
 }

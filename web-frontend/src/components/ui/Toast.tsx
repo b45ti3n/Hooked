@@ -10,7 +10,7 @@ import { CloseIcon } from './icons';
 import { toastQueue, type ToastTone } from './toastQueue';
 
 const toneClass: Record<ToastTone, string> = {
-  info: 'bg-accent',
+  info: 'bg-live',
   success: 'bg-success',
   error: 'bg-danger',
 };
@@ -27,14 +27,14 @@ export function ToastRegion() {
       {({ toast }) => (
         <AriaToast
           toast={toast}
-          className="pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-lg border border-line bg-surface py-3 pr-2 pl-5 text-text shadow-lg shadow-scrim/25 outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus"
+          className="pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-card border border-line bg-surface py-3 pr-2 pl-5 text-text shadow-lg shadow-scrim/25 outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus"
         >
           <span
             aria-hidden="true"
             className={`absolute inset-y-0 left-0 w-1.5 ${toneClass[toast.content.tone ?? 'info']}`}
           />
           <ToastContent className="flex flex-1 flex-col gap-0.5 py-1">
-            <Text slot="title" className="text-sm font-semibold">
+            <Text slot="title" className="text-sm font-bold">
               {toast.content.title}
             </Text>
             {toast.content.description && (
@@ -46,7 +46,7 @@ export function ToastRegion() {
           <Button
             slot="close"
             aria-label={t('common.dismiss')}
-            className="flex size-8 shrink-0 cursor-default items-center justify-center rounded-md text-muted outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[hovered]:text-text"
+            className="flex size-8 shrink-0 cursor-default items-center justify-center rounded-full text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[hovered]:text-text"
           >
             <CloseIcon />
           </Button>

@@ -55,7 +55,7 @@ export function NodeInspector(props: NodeInspectorProps) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-lg font-extrabold">
           {t(`workflows.node.${node.type}`)}
         </h2>
         <p className="mt-0.5 font-mono text-xs text-muted">
@@ -77,7 +77,7 @@ export function NodeInspector(props: NodeInspectorProps) {
 
       {outputs.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold">
+          <h3 className="mb-2 text-sm font-bold">
             {t('workflows.inspector.outputs')}
           </h3>
           <ul className="flex flex-col gap-1 text-xs">
@@ -213,7 +213,7 @@ function ServiceNodeForm({
       )}
       {entry && (
         <section className="flex flex-col gap-4 border-t border-border/20 pt-5">
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-sm font-bold">
             {t('workflows.inspector.settings')}
           </h3>
           {Object.keys(entry.params.properties).length === 0 ? (

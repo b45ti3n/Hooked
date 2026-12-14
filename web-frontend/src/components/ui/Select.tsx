@@ -1,6 +1,5 @@
 import {
   Button,
-  FieldError,
   Label,
   ListBox,
   ListBoxItem,
@@ -14,11 +13,11 @@ import {
 import {
   controlClass,
   descriptionClass,
-  errorClass,
   labelClass,
   listItemClass,
   popoverClass,
 } from './fieldStyles';
+import { FieldErrorMessage } from './FieldErrorMessage';
 import { CheckMarkIcon, ChevronDownIcon } from './icons';
 
 export interface SelectOption {
@@ -72,7 +71,7 @@ export function Select({
           {description}
         </Text>
       )}
-      <FieldError className={errorClass}>{errorMessage}</FieldError>
+      <FieldErrorMessage>{errorMessage}</FieldErrorMessage>
       <Popover className={`min-w-(--trigger-width) ${popoverClass}`}>
         <ListBox
           items={options}

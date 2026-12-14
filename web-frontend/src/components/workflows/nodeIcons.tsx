@@ -47,7 +47,7 @@ function Tile({ color, children }: { color: string; children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-md"
+      className="flex size-8 shrink-0 items-center justify-center rounded-control"
       style={{
         color,
         backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
@@ -76,7 +76,7 @@ export function NodeTile({
 }) {
   if (node.type === 'condition') {
     return (
-      <Tile color="var(--flow-edge)">
+      <Tile color="var(--flow-text)">
         <BranchIcon />
       </Tile>
     );
