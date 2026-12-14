@@ -109,108 +109,13 @@ describe('GitHub listeners', () => {
     expect(matches('new_comment', { keyword: 'ship' }, onPr)).toBe(false);
   });
 
-  it('leave pre-releases out when asked', () => {
-    const pre = event(GITHUB_EVENTS.releasePublished, { prerelease: true });
-    expect(matches('release_published', {}, pre)).toBe(true);
-    expect(
-      matches('release_published', { includePrereleases: false }, pre),
-    ).toBe(false);
+  it('ask for the default access: seeing the repository', () => {
+    for (const [id, listener] of Object.entries(githubListeners)) {
+      expect(listener.access, id).toBeUndefined();
+    }
   });
 
-  it('filter workflow runs by workflow name or file, branch and result', () => {
-    const run = (conclusion: string) =>
-      event(GITHUB_EVENTS.workflowRunCompleted, {
-        workflow: 'CI',
-        workflowFile: 'ci.yml',
-        branch: 'main',
-        conclusion,
-      });
-    expect(
-      matches('workflow_run_completed', { workflow: 'ci' }, run('success')),
-    ).toBe(true);
-    expect(
-      matches('workflow_run_completed', { workflow: 'ci.yml' }, run('success')),
-    ).toBe(true);
-    expect(
-      matches('workflow_run_completed', { workflow: 'Deploy' }, run('success')),
-    ).toBe(false);
-    expect(
-      matches('workflow_run_completed', { branch: 'dev' }, run('success')),
-    ).toBe(false);
-    expect(
-      matches(
-        'workflow_run_completed',
-        { conclusion: 'success' },
-        run('failure'),
-      ),
-    ).toBe(false);
-    expect(
-      matches(
-        'workflow_run_completed',
-        { conclusion: 'failure' },
-        run('timed_out'),
-      ),
-    ).toBe(true);
-    expect(
-      matches(
-        'workflow_run_completed',
-        { conclusion: 'failure' },
-        run('cancelled'),
-      ),
-    ).toBe(false);
-    expect(
-      matches(
-        'workflow_run_completed',
-        { conclusion: 'any' },
-        run('cancelled'),
-      ),
-    ).toBe(true);
-  });
-
-  it('keep alerts at or above the minimum severity', () => {
-    const alert = (severity: string) =>
-      event(GITHUB_EVENTS.dependabotAlert, { severity });
-    expect(
-      matches('dependabot_alert', { minSeverity: 'high' }, alert('critical')),
-    ).toBe(true);
-    expect(
-      matches('dependabot_alert', { minSeverity: 'high' }, alert('medium')),
-    ).toBe(false);
-    expect(
-      matches('dependabot_alert', { minSeverity: 'any' }, alert('low')),
-    ).toBe(true);
-    const scan = (severity: string) =>
-      event(GITHUB_EVENTS.codeScanningAlert, { severity });
-    expect(
-      matches('code_scanning_alert', { minSeverity: 'high' }, scan('error')),
-    ).toBe(true);
-    expect(
-      matches('code_scanning_alert', { minSeverity: 'medium' }, scan('note')),
-    ).toBe(false);
-  });
-
-  it('ask for write access to alerts, admin for secrets, the default otherwise', () => {
-    expect(githubListeners.dependabot_alert.access).toBe('write');
-    expect(githubListeners.code_scanning_alert.access).toBe('write');
-    expect(githubListeners.secret_scanning_alert.access).toBe('admin');
-    expect(githubListeners.push.access).toBeUndefined();
-  });
-
-  it('filter deployments by state and environment, discussions by category', () => {
-    const deployment = event(GITHUB_EVENTS.deploymentStatus, {
-      state: 'failure',
-      environment: 'Production',
-    });
-    expect(
-      matches(
-        'deployment_status',
-        { state: 'failure', environment: 'production' },
-        deployment,
-      ),
-    ).toBe(true);
-    expect(matches('deployment_status', { state: 'success' }, deployment)).toBe(
-      false,
-    );
+  it('filter discussions by category', () => {
     const discussion = event(GITHUB_EVENTS.discussionCreated, {
       category: 'Ideas',
     });

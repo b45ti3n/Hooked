@@ -166,7 +166,7 @@ Once an hour, the worker deletes:
 - `apps/worker/test/*.e2e-spec.ts`: the queue, the executor, the poller and the sweeper on the test database (`pnpm test:e2e`), with the real connectors and `fetch` replaced.
   `triggers.e2e-spec.ts` covers the scheduling and the deduplication: one run per due event, no run twice for the same event (even with an old cursor), a worker restarted in the middle that picks up where it left off, a workflow locked by another worker, disabled workflows, a failing poller.
   `discord-events.e2e-spec.ts` covers pushed events: one run per matching workflow, none twice for the same event, other servers and types, disabled workflows, owners who don't manage the server or aren't connected, interaction answers, and declaring slash commands.
-- `apps/api/test/webhooks.e2e-spec.ts` covers GitHub's deliveries through the API: one run per delivery, none for a redelivery, owners who can't see the repository or lack the access an Action needs, bad signatures, a body that isn't JSON, a push larger than the JSON parser's limit, and a `ping`.
+- `apps/api/test/webhooks.e2e-spec.ts` covers GitHub's deliveries through the API: one run per delivery, none for a redelivery, owners who can't see the repository, an event no Action listens to, bad signatures, a body that isn't JSON, a push larger than the JSON parser's limit, and a `ping`.
 
 ## Not covered yet
 

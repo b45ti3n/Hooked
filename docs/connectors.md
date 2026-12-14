@@ -106,7 +106,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | Timer | None | `schedule`, `every_n_minutes` | | `timer/timer.connector.ts` |
 | Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the AREA bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
-| GitHub | The AREA GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `release_published`, `workflow_run_completed`, `repo_starred`, `repo_forked`, `deployment_status`, `dependabot_alert`, `code_scanning_alert`, `secret_scanning_alert`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_release`, `dispatch_workflow`, `repository_dispatch`, `create_repo`, `create_gist`, `fork_repo`, `star_repo`, `add_collaborator` | `github/` |
+| GitHub | The AREA GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `repo_starred`, `repo_forked`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_repo`, `star_repo`, `add_collaborator` | `github/` |
 | Gmail | OAuth 2.0 with Google: `gmail.readonly`, `gmail.send` | | `send_email`, `reply_to_email` | `gmail/gmail.connector.ts` |
 
 ### Timer
@@ -182,15 +182,15 @@ The code is in `server/libs/connectors/src/github/`:
 | `github.connector.ts` | Assembles the connector; `canAccessRepo`, the `push.canWatch` check |
 | `github.api.ts` | `githubFetch` (`https://api.github.com`, as the user), and the checks of repositories, refs, paths and workflows |
 | `github.events.ts` | Webhook deliveries to `PushEvent`s (`toGitHubPushEvents`) |
-| `github.actions.ts` | The listeners: the filters of each Action, and the access each one needs |
+| `github.actions.ts` | The listeners: the filters of each Action |
 | `github.reactions.ts` | The REActions |
 | `github.options.ts` | The `repos` and `workflows` choices |
 
 **How events arrive.** GitHub sends the webhooks of every installation of the App to one URL, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into at most one `PushEvent` scoped by repository (`owner/name` in lower case), and hands it to the same `EventDispatcher` as Discord's (`@app/events`), which records it and queues the runs. Nothing is polled. The key is `delivery:<X-GitHub-Delivery>`: a redelivery starts nothing.
 
-**Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). By default, seeing the repository is enough, as on GitHub. Dependabot and code scanning alerts need write access, and secret scanning alerts need admin access (the listener's `access`: `write`, `admin`).
+**Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). Seeing the repository is enough, as on GitHub: no GitHub Action asks for more (a listener's `access` could ask for `write` or `admin`).
 
-**No loops.** What AREA itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes, branches and releases carry no such mark (see [Not covered yet](#not-covered-yet)).
+**No loops.** What AREA itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes and branches carry no such mark (see [Not covered yet](#not-covered-yet)).
 
 **Actions.** Every one takes `repo` (`owner/name`, `x-options: repos`), and every one outputs `repo`, `repoUrl` and `sender` (the login of who did it). An empty text filter matches anything, and text filters ignore case:
 
@@ -206,19 +206,13 @@ The code is in `server/libs/connectors/src/github/`:
 | `issue_opened`, `issue_closed`, `issue_reopened` | `issues` | | `number`, `title`, `body`, `url`, `author`, `state`, `labels` (comma-separated); `stateReason` when closed |
 | `issue_assigned`, `issue_labeled` | `issues` `assigned`, `labeled` | `assignee`, `label` | Same, and `assignee` or `label` |
 | `new_comment` | `issue_comment` `created` | `on` (`any`, `issue`, `pull_request`), `keyword` | `number`, `title`, `isPullRequest`, `commentId`, `body`, `url`, `author` |
-| `release_published` | `release` `published` | `includePrereleases` (default true) | `tag`, `name`, `body`, `url`, `prerelease`, `author` |
-| `workflow_run_completed` | `workflow_run` `completed` | `workflow` (name or file, `x-options: workflows`), `branch`, `conclusion` (`any`, `success`, `failure`: also timed out or could not start) | `workflow`, `workflowFile`, `runId`, `runNumber`, `conclusion`, `branch`, `commitSha`, `event`, `url`, `actor` |
 | `repo_starred` | `star` `created` | | `starredAt`, `stars` |
 | `repo_forked` | `fork` | | `fork`, `forkUrl`, `forks` |
-| `deployment_status` | `deployment_status` | `state` (`any`, `success`, `failure`, `error`, `pending`, `in_progress`, `queued`, `inactive`), `environment` | `state`, `environment`, `description`, `url`, `deploymentId`, `ref`, `sha` |
-| `dependabot_alert` (write) | `dependabot_alert` `created` | `minSeverity` (`any`, `low` … `critical`) | `number`, `severity`, `summary`, `package`, `ecosystem`, `url` |
-| `code_scanning_alert` (write) | `code_scanning_alert` `created` | `minSeverity` (`note`, `warning`, `error` count as low, medium, high) | `number`, `severity`, `rule`, `description`, `tool`, `ref`, `url` |
-| `secret_scanning_alert` (admin) | `secret_scanning_alert` `created` | | `number`, `secretType`, `secretTypeName`, `url`. The secret is never in the delivery |
 | `discussion_created` | `discussion` `created` | `category` | `number`, `title`, `body`, `url`, `author`, `category` |
 
 There is no "watch" Action: GitHub's `watch` event fires when someone **stars** a repository, and subscribing to a repository's notifications sends no webhook at all.
 
-**REActions**, all as the user. `repo` is `owner/name` (`x-options: repos`, any repository you can see for `fork_repo` and `star_repo`), and `number` is the number of an issue or a pull request, which share their numbers. Lists (`labels`, `assignees`, `reviewers`) are comma-separated. Outputs in brackets:
+**REActions**, all as the user. `repo` is `owner/name` (`x-options: repos`, any repository you can see for `star_repo`), and `number` is the number of an issue or a pull request, which share their numbers. Lists (`labels`, `assignees`, `reviewers`) are comma-separated. Outputs in brackets:
 
 - **`create_issue`** {`title`, `body`, `labels`, `assignees`}, **`close_issue`** {`number`, `reason`: `completed` or `not_planned`}, **`reopen_issue`** {`number`}. [`number`, `url`, `state`]
 - **`comment`** {`number`, `body`}: on an issue or a pull request. [`commentId`, `url`]
@@ -229,15 +223,10 @@ There is no "watch" Action: GitHub's `watch` event fires when someone **stars** 
 - **`request_review`** {`number`, `reviewers`, `teamReviewers`}: one of them at least. [`url`, `reviewers`]
 - **`create_branch`** {`branch`, `from` (default: the default branch)}: at the last commit of `from`. [`branch`, `sha`, `url`]
 - **`create_or_update_file`** {`path`, `content`, `message`, `branch`}: writes a whole text file of at most 1 MB in one commit, reading the current file first to replace it. [`created`, `commitSha`, `url`]
-- **`create_release`** {`tag`, `target`, `name`, `body`, `generateNotes`, `draft`, `prerelease`}. [`releaseId`, `tag`, `url`]
-- **`dispatch_workflow`** {`workflow` (file name, `x-options: workflows`), `ref` (default: the default branch), `inputs` (a JSON object)}: the workflow needs `on: workflow_dispatch`. [`workflow`, `ref`]
-- **`repository_dispatch`** {`eventType`, `payload` (a JSON object, `client_payload` in the workflows)}. [`eventType`]
 - **`create_repo`** {`name`, `description`, `org` (default: the user's account), `private` (default true), `autoInit` (default true)}. [`repo`, `url`, `cloneUrl`]
-- **`create_gist`** {`filename`, `content`, `description`, `public` (default false)}. [`gistId`, `url`]
-- **`fork_repo`** {`repo`, `organization`, `name`, `defaultBranchOnly` (default true)}: GitHub makes the fork in the background. [`repo`, `url`]
 - **`star_repo`** {`repo`}. [`repo`]
 - **`add_collaborator`** {`username`, `permission`: `pull`, `triage`, `push` (default), `maintain` or `admin`}: an invitation, which they accept. [`invited`: false when they already had access, `invitationUrl`]
-- A repository, a branch or tag, a path, a workflow and a login are checked before any call, then encoded into the URL segment by segment: `../../user` is refused.
+- A repository, a branch or tag, a path and a login are checked before any call, then encoded into the URL segment by segment: `../../user` is refused.
 - Fails with `GitHub answered <status>: <GitHub's message>` (`422: Validation Failed: A pull request already exists for …`), and `GitHub answered 401: the access token was refused`.
 
 ### Gmail
@@ -266,7 +255,7 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 
 ## Not covered yet
 
-- **GitHub loops through pushes, branches and releases.** What AREA does in a user's name is marked on issues, pull requests and comments, never on commits, refs or releases: a workflow that writes a file on `push` to the same branch starts itself again.
+- **GitHub loops through pushes and branches.** What AREA does in a user's name is marked on issues, pull requests and comments, never on commits or refs: a workflow that writes a file on `push` to the same branch starts itself again.
 - **GitHub deliveries missed while the API was down.** GitHub doesn't retry; they can be redelivered from the App's settings (**Advanced**), or with `POST /app/hook/deliveries/{id}/attempts`.
 - **A user who revokes the App on GitHub.** The connection stays `active` until a call is refused; the `github_app_authorization` webhook could mark it `needs_reauth` at once.
 - **Gmail's `new_email` Action.** Gmail only has REActions: a Gmail trigger needs a poller on the account's history.

@@ -118,13 +118,6 @@ const baseBranchFilter = textFilter(
   'Only pull requests into this branch. Leave empty for any',
 );
 
-const alertSeverity = {
-  type: 'string',
-  title: 'Minimum severity',
-  enum: ['any', 'low', 'medium', 'high', 'critical'],
-  default: 'any',
-};
-
 /** An Action watching one repository, with more filters. */
 function action(
   id: string,
@@ -387,85 +380,6 @@ const actions: ActionDefinition[] = [
   ),
 
   action(
-    'release_published',
-    'Release published',
-    'Starts when a release is published.',
-    {
-      includePrereleases: {
-        type: 'boolean',
-        title: 'Include pre-releases',
-        default: true,
-      },
-    },
-    {
-      ...common,
-      tag: out('string', 'Its tag'),
-      name: out('string', 'Its title'),
-      body: out('string', 'Its notes'),
-      url: out('string', 'Link to the release', 'uri'),
-      prerelease: out('boolean', 'Whether it is a pre-release'),
-      author: out('string', 'Login of who published it'),
-    },
-    {
-      ...commonExample,
-      tag: 'v1.2.0',
-      name: 'Dark theme',
-      body: 'Adds a dark theme.',
-      url: 'https://github.com/octo-org/website/releases/tag/v1.2.0',
-      prerelease: false,
-      author: 'octocat',
-    },
-  ),
-
-  action(
-    'workflow_run_completed',
-    'Workflow run completed',
-    'Starts when a GitHub Actions workflow run finishes, optionally only when it succeeds or fails.',
-    {
-      workflow: {
-        ...textFilter('Workflow', 'Its name or file name. Leave empty for any'),
-        'x-options': 'workflows',
-        'x-options-params': ['repo'],
-      },
-      branch: textFilter('Branch'),
-      conclusion: {
-        type: 'string',
-        title: 'Result',
-        description:
-          'failure also counts runs that timed out or could not start',
-        enum: ['any', 'success', 'failure'],
-        default: 'any',
-      },
-    },
-    {
-      ...common,
-      workflow: out('string', 'Name of the workflow'),
-      workflowFile: out('string', 'File of the workflow, such as ci.yml'),
-      runId: out('integer', 'Id of the run'),
-      runNumber: out('integer', 'Number of the run in its workflow'),
-      conclusion: out('string', 'success, failure, cancelled, timed_out…'),
-      branch: out('string', 'Branch it ran on'),
-      commitSha: out('string', 'Commit it ran on'),
-      event: out('string', 'What started it: push, pull_request…'),
-      url: out('string', 'Link to the run', 'uri'),
-      actor: out('string', 'Login of who started it'),
-    },
-    {
-      ...commonExample,
-      workflow: 'CI',
-      workflowFile: 'ci.yml',
-      runId: 30433642,
-      runNumber: 562,
-      conclusion: 'failure',
-      branch: 'main',
-      commitSha: '6dcb09b5b57875f334f61aebed695e2e4193db5e',
-      event: 'push',
-      url: 'https://github.com/octo-org/website/actions/runs/30433642',
-      actor: 'octocat',
-    },
-  ),
-
-  action(
     'repo_starred',
     'Repository starred',
     'Starts when someone stars the repository.',
@@ -493,121 +407,6 @@ const actions: ActionDefinition[] = [
       fork: 'hubot/website',
       forkUrl: 'https://github.com/hubot/website',
       forks: 12,
-    },
-  ),
-
-  action(
-    'deployment_status',
-    'Deployment status changed',
-    'Starts when the status of a deployment changes, optionally to one state or in one environment.',
-    {
-      state: choice('State', [
-        'success',
-        'failure',
-        'error',
-        'pending',
-        'in_progress',
-        'queued',
-        'inactive',
-      ]),
-      environment: textFilter('Environment'),
-    },
-    {
-      ...common,
-      state: out('string', 'success, failure, error, pending…'),
-      environment: out('string', 'The environment, such as production'),
-      description: out('string', 'Description of the status'),
-      url: out('string', 'Link to the deployment, or to its logs'),
-      deploymentId: out('integer', 'Id of the deployment'),
-      ref: out('string', 'Branch, tag or commit deployed'),
-      sha: out('string', 'Commit deployed'),
-    },
-    {
-      ...commonExample,
-      state: 'success',
-      environment: 'production',
-      description: 'Deployed',
-      url: 'https://website.example.com',
-      deploymentId: 145988746,
-      ref: 'main',
-      sha: '6dcb09b5b57875f334f61aebed695e2e4193db5e',
-    },
-  ),
-
-  action(
-    'dependabot_alert',
-    'Dependabot alert',
-    'Starts when Dependabot finds a vulnerable dependency. Needs write access to the repository.',
-    { minSeverity: alertSeverity },
-    {
-      ...common,
-      number: out('integer', 'Number of the alert'),
-      severity: out('string', 'low, medium, high or critical'),
-      summary: out('string', 'What the vulnerability is'),
-      package: out('string', 'The vulnerable package'),
-      ecosystem: out('string', 'Its ecosystem: npm, pip…'),
-      url: out('string', 'Link to the alert', 'uri'),
-    },
-    {
-      ...commonExample,
-      number: 7,
-      severity: 'high',
-      summary: 'Prototype pollution in lodash',
-      package: 'lodash',
-      ecosystem: 'npm',
-      url: 'https://github.com/octo-org/website/security/dependabot/7',
-    },
-  ),
-  action(
-    'code_scanning_alert',
-    'Code scanning alert',
-    'Starts when code scanning finds a new problem. Needs write access to the repository.',
-    { minSeverity: alertSeverity },
-    {
-      ...common,
-      number: out('integer', 'Number of the alert'),
-      severity: out(
-        'string',
-        'Its security severity, else note, warning or error',
-      ),
-      rule: out('string', 'Id of the rule'),
-      description: out('string', 'What the rule finds'),
-      tool: out('string', 'The tool, such as CodeQL'),
-      ref: out('string', 'Ref it was found on'),
-      url: out('string', 'Link to the alert', 'uri'),
-    },
-    {
-      ...commonExample,
-      number: 3,
-      severity: 'high',
-      rule: 'js/xss',
-      description: 'Cross-site scripting',
-      tool: 'CodeQL',
-      ref: 'refs/heads/main',
-      url: 'https://github.com/octo-org/website/security/code-scanning/3',
-    },
-  ),
-  action(
-    'secret_scanning_alert',
-    'Secret scanning alert',
-    'Starts when a secret is found in the repository. The secret itself is never given. Needs admin access to the repository.',
-    {},
-    {
-      ...common,
-      number: out('integer', 'Number of the alert'),
-      secretType: out(
-        'string',
-        'Kind of secret, such as github_personal_access_token',
-      ),
-      secretTypeName: out('string', 'Its readable name'),
-      url: out('string', 'Link to the alert', 'uri'),
-    },
-    {
-      ...commonExample,
-      number: 2,
-      secretType: 'github_personal_access_token',
-      secretTypeName: 'GitHub Personal Access Token',
-      url: 'https://github.com/octo-org/website/security/secret-scanning/2',
     },
   ),
 
@@ -843,69 +642,6 @@ const reactions: ReactionDefinition[] = [
     },
   ),
   reaction(
-    'create_release',
-    'Create a release',
-    'Publishes a release, creating its tag if needed.',
-    {
-      tag: text('Tag', 'Such as v1.2.0'),
-      target: text(
-        'From',
-        'Branch or commit for a new tag. Leave empty for the default branch',
-      ),
-      name: text('Title'),
-      body: multiline('Notes'),
-      generateNotes: flag(
-        'Generate the notes',
-        false,
-        'From the merged pull requests',
-      ),
-      draft: flag('Draft', false),
-      prerelease: flag('Pre-release', false),
-    },
-    ['tag'],
-    {
-      releaseId: out('integer', 'Id of the release'),
-      tag: out('string', 'Its tag'),
-      url: out('string', 'Link to the release', 'uri'),
-    },
-  ),
-  reaction(
-    'dispatch_workflow',
-    'Run a workflow',
-    'Starts a GitHub Actions workflow that has a workflow_dispatch trigger.',
-    {
-      workflow: {
-        ...text('Workflow', 'Its file name, such as deploy.yml'),
-        'x-options': 'workflows',
-        'x-options-params': ['repo'],
-      },
-      ref: text('Branch or tag', 'Leave empty for the default branch'),
-      inputs: multiline(
-        'Inputs',
-        'A JSON object, such as {"environment": "production"}',
-      ),
-    },
-    ['workflow'],
-    {
-      workflow: out('string', 'The workflow started'),
-      ref: out('string', 'The branch or tag it runs on'),
-    },
-  ),
-  reaction(
-    'repository_dispatch',
-    'Send a repository dispatch',
-    'Sends a repository_dispatch event, which workflows of the repository can listen to.',
-    {
-      eventType: text('Event type', 'What workflows listen to, such as deploy'),
-      payload: multiline(
-        'Payload',
-        'A JSON object, given to the workflows as client_payload',
-      ),
-    },
-    ['eventType'],
-    { eventType: out('string', 'The event type sent') },
-  ),
-  reaction(
     'create_repo',
     'Create a repository',
     'Creates a repository in your account, or in an organization.',
@@ -923,39 +659,6 @@ const reactions: ReactionDefinition[] = [
       cloneUrl: out('string', 'URL to clone it', 'uri'),
     },
     { inRepo: false },
-  ),
-  reaction(
-    'create_gist',
-    'Create a gist',
-    'Creates a gist with one file.',
-    {
-      filename: text('File name', 'Such as notes.md'),
-      content: multiline('Content'),
-      description: text('Description'),
-      public: flag('Public', false),
-    },
-    ['filename', 'content'],
-    {
-      gistId: out('string', 'Id of the gist'),
-      url: out('string', 'Link to the gist', 'uri'),
-    },
-    { inRepo: false },
-  ),
-  reaction(
-    'fork_repo',
-    'Fork a repository',
-    'Forks a repository into your account, or an organization.',
-    {
-      repo: anyRepo,
-      organization: text('Organization', 'Leave empty for your account'),
-      name: text('Name of the fork', 'Leave empty to keep the name'),
-      defaultBranchOnly: flag('Only the default branch', true),
-    },
-    [],
-    {
-      repo: out('string', 'The fork, owner/name'),
-      url: out('string', 'Link to the fork', 'uri'),
-    },
   ),
   reaction(
     'star_repo',

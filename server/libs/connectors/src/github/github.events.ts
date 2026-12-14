@@ -38,14 +38,8 @@ export const GITHUB_EVENTS = {
   issueAssigned: 'issue_assigned',
   issueLabeled: 'issue_labeled',
   commentCreated: 'comment_created',
-  releasePublished: 'release_published',
-  workflowRunCompleted: 'workflow_run_completed',
   starred: 'starred',
   forked: 'forked',
-  deploymentStatus: 'deployment_status',
-  dependabotAlert: 'dependabot_alert',
-  codeScanningAlert: 'code_scanning_alert',
-  secretScanningAlert: 'secret_scanning_alert',
   discussionCreated: 'discussion_created',
 } as const;
 
@@ -113,11 +107,6 @@ function branchOf(ref: string): string | undefined {
   return ref.startsWith('refs/heads/')
     ? ref.slice('refs/heads/'.length)
     : undefined;
-}
-
-/** The file name of a workflow from its path: `.github/workflows/ci.yml` → `ci.yml`. */
-function fileName(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
 }
 
 function issueData(issue: Issue) {
@@ -353,64 +342,6 @@ function map(name: string, body: Payload, context: DeliveryContext): Mapped {
       ];
     }
 
-    case 'release': {
-      const release = body.release as
-        | {
-            tag_name?: string;
-            name?: string | null;
-            body?: string | null;
-            html_url?: string;
-            prerelease?: boolean;
-            author?: User;
-          }
-        | undefined;
-      if (action !== 'published' || !release) return undefined;
-      return [
-        E.releasePublished,
-        {
-          tag: text(release.tag_name),
-          name: text(release.name),
-          body: text(release.body),
-          url: text(release.html_url),
-          prerelease: release.prerelease === true,
-          author: login(release.author),
-        },
-      ];
-    }
-
-    case 'workflow_run': {
-      const run = body.workflow_run as
-        | {
-            id?: number;
-            name?: string;
-            path?: string;
-            run_number?: number;
-            conclusion?: string | null;
-            head_branch?: string | null;
-            head_sha?: string;
-            event?: string;
-            html_url?: string;
-            actor?: User;
-          }
-        | undefined;
-      if (action !== 'completed' || !run) return undefined;
-      return [
-        E.workflowRunCompleted,
-        {
-          workflow: text(run.name),
-          workflowFile: fileName(text(run.path)),
-          runId: run.id ?? 0,
-          runNumber: run.run_number ?? 0,
-          conclusion: text(run.conclusion),
-          branch: text(run.head_branch),
-          commitSha: text(run.head_sha),
-          event: text(run.event),
-          url: text(run.html_url),
-          actor: login(run.actor),
-        },
-      ];
-    }
-
     case 'star':
       if (action !== 'created') return undefined;
       return [
@@ -430,109 +361,6 @@ function map(name: string, body: Payload, context: DeliveryContext): Mapped {
           fork: text(fork?.full_name),
           forkUrl: text(fork?.html_url),
           forks: body.repository?.forks_count ?? 0,
-        },
-      ];
-    }
-
-    case 'deployment_status': {
-      const status = body.deployment_status as
-        | {
-            state?: string;
-            description?: string | null;
-            environment?: string;
-            target_url?: string | null;
-            environment_url?: string | null;
-          }
-        | undefined;
-      const deployment = body.deployment as
-        | { id?: number; ref?: string; sha?: string; environment?: string }
-        | undefined;
-      if (!status) return undefined;
-      return [
-        E.deploymentStatus,
-        {
-          state: lower(status.state),
-          environment: text(status.environment ?? deployment?.environment),
-          description: text(status.description),
-          url: text(status.environment_url) || text(status.target_url),
-          deploymentId: deployment?.id ?? 0,
-          ref: text(deployment?.ref),
-          sha: text(deployment?.sha),
-        },
-      ];
-    }
-
-    case 'dependabot_alert': {
-      const alert = body.alert as
-        | {
-            number?: number;
-            html_url?: string;
-            security_advisory?: { severity?: string; summary?: string };
-            dependency?: { package?: { name?: string; ecosystem?: string } };
-          }
-        | undefined;
-      if (action !== 'created' || !alert) return undefined;
-      return [
-        E.dependabotAlert,
-        {
-          number: alert.number ?? 0,
-          severity: lower(alert.security_advisory?.severity),
-          summary: text(alert.security_advisory?.summary),
-          package: text(alert.dependency?.package?.name),
-          ecosystem: text(alert.dependency?.package?.ecosystem),
-          url: text(alert.html_url),
-        },
-      ];
-    }
-
-    case 'code_scanning_alert': {
-      const alert = body.alert as
-        | {
-            number?: number;
-            html_url?: string;
-            rule?: {
-              id?: string;
-              description?: string;
-              severity?: string;
-              security_severity_level?: string | null;
-            };
-            tool?: { name?: string };
-          }
-        | undefined;
-      if (action !== 'created' || !alert) return undefined;
-      return [
-        E.codeScanningAlert,
-        {
-          number: alert.number ?? 0,
-          severity: lower(
-            alert.rule?.security_severity_level ?? alert.rule?.severity,
-          ),
-          rule: text(alert.rule?.id),
-          description: text(alert.rule?.description),
-          tool: text(alert.tool?.name),
-          ref: text(body.ref),
-          url: text(alert.html_url),
-        },
-      ];
-    }
-
-    case 'secret_scanning_alert': {
-      const alert = body.alert as
-        | {
-            number?: number;
-            html_url?: string;
-            secret_type?: string;
-            secret_type_display_name?: string;
-          }
-        | undefined;
-      if (action !== 'created' || !alert) return undefined;
-      return [
-        E.secretScanningAlert,
-        {
-          number: alert.number ?? 0,
-          secretType: text(alert.secret_type),
-          secretTypeName: text(alert.secret_type_display_name),
-          url: text(alert.html_url),
         },
       ];
     }

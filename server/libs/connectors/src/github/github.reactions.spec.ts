@@ -240,44 +240,6 @@ describe('GitHub reactions', () => {
     expect(sent(1)).toMatchObject({ branch: 'dev', sha: 'old' });
   });
 
-  it('starts a workflow with JSON inputs, and refuses inputs that are not an object', async () => {
-    fetchMock.mockResolvedValue(json(204));
-    await expect(
-      run('dispatch_workflow', {
-        workflow: 'deploy.yml',
-        ref: 'main',
-        inputs: '{"environment": "prod"}',
-      }),
-    ).resolves.toEqual({ workflow: 'deploy.yml', ref: 'main' });
-    expect(calls()).toEqual([
-      ['POST', `${REPO}/actions/workflows/deploy.yml/dispatches`],
-    ]);
-    expect(sent(0)).toEqual({ ref: 'main', inputs: { environment: 'prod' } });
-
-    await expect(
-      run('dispatch_workflow', {
-        workflow: 'deploy.yml',
-        ref: 'main',
-        inputs: '[1]',
-      }),
-    ).rejects.toThrow('inputs must be a JSON object');
-    await expect(
-      run('dispatch_workflow', { workflow: '../x' }),
-    ).rejects.toThrow('workflow must be a workflow file name');
-  });
-
-  it('sends a repository dispatch with its payload', async () => {
-    fetchMock.mockResolvedValue(json(204));
-    await run('repository_dispatch', {
-      eventType: 'deploy',
-      payload: '{"sha":"abc"}',
-    });
-    expect(sent(0)).toEqual({
-      event_type: 'deploy',
-      client_payload: { sha: 'abc' },
-    });
-  });
-
   it('creates a private repository with a README by default, in an organization when named', async () => {
     fetchMock.mockResolvedValue(
       json(201, { full_name: 'octo-org/new', html_url: 'h', clone_url: 'c' }),
@@ -293,32 +255,12 @@ describe('GitHub reactions', () => {
     expect(sent(0)).toEqual({ name: 'new', private: true, auto_init: true });
   });
 
-  it('creates a secret gist by default', async () => {
-    fetchMock.mockResolvedValue(json(201, { id: 'g1', html_url: 'g' }));
-    await run('create_gist', { filename: 'notes.md', content: '# Notes' });
-    expect(calls()).toEqual([['POST', `${API}/gists`]]);
-    expect(sent(0)).toEqual({
-      public: false,
-      files: { 'notes.md': { content: '# Notes' } },
-    });
-  });
-
-  it('forks and stars any repository', async () => {
-    fetchMock.mockResolvedValueOnce(
-      json(202, { full_name: 'me/website', html_url: 'f' }),
-    );
-    await expect(run('fork_repo', {})).resolves.toEqual({
-      repo: 'me/website',
-      url: 'f',
-    });
+  it('stars any repository', async () => {
     fetchMock.mockResolvedValueOnce(json(204));
     await expect(run('star_repo', {})).resolves.toEqual({
       repo: 'octo-org/website',
     });
-    expect(calls()).toEqual([
-      ['POST', `${REPO}/forks`],
-      ['PUT', `${API}/user/starred/octo-org/website`],
-    ]);
+    expect(calls()).toEqual([['PUT', `${API}/user/starred/octo-org/website`]]);
   });
 
   it('invites a collaborator, and tells when they already had access', async () => {

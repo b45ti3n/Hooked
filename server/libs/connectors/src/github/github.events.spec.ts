@@ -253,92 +253,20 @@ describe('toGitHubPushEvents', () => {
     });
   });
 
-  it('gives a completed workflow run with its file name', () => {
-    const event = one('workflow_run', {
-      action: 'completed',
-      workflow_run: {
-        id: 1,
-        name: 'CI',
-        path: '.github/workflows/ci.yml',
-        run_number: 5,
-        conclusion: 'failure',
-        head_branch: 'main',
-        head_sha: 's',
-        event: 'push',
-        html_url: 'u',
-        actor: { login: 'octocat' },
-      },
-    });
-    expect(event.data).toMatchObject({
-      workflow: 'CI',
-      workflowFile: 'ci.yml',
-      conclusion: 'failure',
-      branch: 'main',
-    });
-    none('workflow_run', { action: 'requested', workflow_run: {} });
-  });
-
-  it('maps releases, forks and deployment statuses', () => {
-    expect(
-      one('release', {
-        action: 'published',
-        release: {
-          tag_name: 'v1',
-          name: null,
-          prerelease: true,
-          author: sender,
-        },
-      }).data,
-    ).toMatchObject({ tag: 'v1', name: '', prerelease: true });
-    none('release', { action: 'created', release: { tag_name: 'v1' } });
+  it('maps forks', () => {
     expect(
       one('fork', { forkee: { full_name: 'hubot/website', html_url: 'f' } })
         .data,
     ).toMatchObject({ fork: 'hubot/website', forks: 12 });
-    expect(
-      one('deployment_status', {
-        deployment_status: {
-          state: 'success',
-          environment: 'production',
-          target_url: 't',
-        },
-        deployment: { id: 3, ref: 'main', sha: 's' },
-      }).data,
-    ).toMatchObject({
-      state: 'success',
-      environment: 'production',
-      url: 't',
-      deploymentId: 3,
-    });
   });
 
-  it('maps the three kinds of alerts when created, never with a secret', () => {
-    expect(
-      one('dependabot_alert', {
-        action: 'created',
-        alert: {
-          number: 1,
-          security_advisory: { severity: 'HIGH', summary: 's' },
-          dependency: { package: { name: 'lodash', ecosystem: 'npm' } },
-        },
-      }).data,
-    ).toMatchObject({ severity: 'high', package: 'lodash' });
-    expect(
-      one('code_scanning_alert', {
-        action: 'created',
-        alert: {
-          number: 2,
-          rule: { id: 'js/xss', severity: 'error' },
-          tool: { name: 'CodeQL' },
-        },
-      }).data,
-    ).toMatchObject({ severity: 'error', rule: 'js/xss' });
-    const secret = one('secret_scanning_alert', {
-      action: 'created',
-      alert: { number: 3, secret_type: 'github_pat', secret: 'ghp_shh' },
-    });
-    expect(JSON.stringify(secret)).not.toContain('ghp_shh');
-    none('dependabot_alert', { action: 'fixed', alert: {} });
+  it('gives nothing for the events no Action listens to', () => {
+    none('release', { action: 'published', release: { tag_name: 'v1' } });
+    none('workflow_run', { action: 'completed', workflow_run: { id: 1 } });
+    none('deployment_status', { deployment_status: { state: 'success' } });
+    none('dependabot_alert', { action: 'created', alert: { number: 1 } });
+    none('code_scanning_alert', { action: 'created', alert: { number: 2 } });
+    none('secret_scanning_alert', { action: 'created', alert: { number: 3 } });
   });
 
   it('gives a created discussion with its category', () => {

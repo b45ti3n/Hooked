@@ -86,26 +86,3 @@ export function toList(name: string, value: unknown, max: number): string[] {
   }
   return list;
 }
-
-/**
- * A JSON object written as text, such as `{"env": "prod"}`; `undefined` when absent. An
- * object given as is works too.
- */
-export function optionalJsonObject(
-  name: string,
-  value: unknown,
-): Record<string, unknown> | undefined {
-  if (value === undefined || value === '') return undefined;
-  let parsed = value;
-  if (typeof value === 'string') {
-    try {
-      parsed = JSON.parse(value);
-    } catch {
-      throw new Error(`${name} must be a JSON object`);
-    }
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${name} must be a JSON object`);
-  }
-  return parsed as Record<string, unknown>;
-}
