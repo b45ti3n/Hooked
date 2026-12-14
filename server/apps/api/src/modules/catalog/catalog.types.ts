@@ -34,7 +34,7 @@ export type ActionDefinition = {
 export type ServiceIcon = {
   /** A standalone SVG document (with its `xmlns`), shown as an image. */
   svg: string;
-  /** `#rrggbb`. */
+  /** `#rrggbb`: the solid tile behind the logo, as on the brand's app icon. */
   color: string;
 };
 

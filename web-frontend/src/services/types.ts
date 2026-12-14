@@ -75,7 +75,7 @@ export interface ConditionOperator {
 export interface ServiceIcon {
   /** A standalone SVG document. Shown as an image, never inlined, so it stays inert. */
   svg: string;
-  /** `#rrggbb`. */
+  /** `#rrggbb`: the solid tile behind the logo, as on the brand's app icon. */
   color: string;
 }
 
