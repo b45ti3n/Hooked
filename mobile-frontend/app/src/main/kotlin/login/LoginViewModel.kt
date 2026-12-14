@@ -1,15 +1,16 @@
-package com.area.login
+package com.hooked.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.area.api.ApiException
-import com.area.api.userMessage
-import com.area.auth.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+import com.hooked.api.ApiException
+import com.hooked.api.userMessage
+import com.hooked.auth.Session
 
 data class LoginUiState(
     val email: String = "",
@@ -27,7 +28,7 @@ class LoginViewModel(private val session: Session) : ViewModel() {
     fun onPasswordChange(value: String) = _state.update { it.copy(password = value) }
 
     fun onLocalNetworkDenied() =
-        _state.update { it.copy(error = "Allow access to the local network to reach this server.") }
+        _state.update { it.copy(error = LOCAL_NETWORK_DENIED) }
 
     fun login() {
         val form = _state.value

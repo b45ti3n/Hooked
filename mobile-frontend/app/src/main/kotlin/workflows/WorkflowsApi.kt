@@ -1,10 +1,11 @@
-package com.area.workflows
+package com.hooked.workflows
 
-import com.area.api.ApiClient
-import com.area.api.apiJson
-import com.area.api.decodeAnswer
-import com.area.auth.Session
 import kotlinx.serialization.Serializable
+
+import com.hooked.api.ApiClient
+import com.hooked.api.apiJson
+import com.hooked.api.decodeAnswer
+import com.hooked.auth.Session
 
 @Serializable
 data class WorkflowTrigger(val service: String, val action: String)

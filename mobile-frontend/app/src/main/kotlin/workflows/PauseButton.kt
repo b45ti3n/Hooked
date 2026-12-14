@@ -18,7 +18,7 @@ import com.hooked.theme.HookedTheme
 
 @Composable
 fun PauseButton(isRunning: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 40.dp, enabled: Boolean = true) {
-    val iconColor = HookedTheme.colors.primaryContrast
+    val colors = HookedTheme.colors
 
     Button(
         onClick = onClick,
@@ -27,8 +27,8 @@ fun PauseButton(isRunning: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
         shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = HookedTheme.colors.primary,
-            contentColor = iconColor,
+            containerColor = if (isRunning) colors.live else colors.primary,
+            contentColor = if (isRunning) colors.surface else colors.primaryContrast,
         ),
     ) {
         Icon(

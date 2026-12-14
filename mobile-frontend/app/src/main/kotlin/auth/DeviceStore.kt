@@ -1,4 +1,4 @@
-package com.area.auth
+package com.hooked.auth
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
