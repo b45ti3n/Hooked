@@ -1,4 +1,4 @@
-package com.area.auth
+package com.hooked.auth
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

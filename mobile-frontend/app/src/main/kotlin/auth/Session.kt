@@ -1,6 +1,5 @@
-package com.area.auth
+package com.hooked.auth
 
-import com.area.api.ApiException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -10,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+import com.hooked.api.ApiException
 
 sealed interface SessionState {
     data object Restoring : SessionState

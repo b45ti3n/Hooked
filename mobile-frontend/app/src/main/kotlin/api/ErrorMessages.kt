@@ -1,4 +1,4 @@
-package com.area.api
+package com.hooked.api
 
 fun ApiException.userMessage(serviceName: (String) -> String = { it }): String = when (code) {
     "invalid_credentials" -> "Wrong email or password."

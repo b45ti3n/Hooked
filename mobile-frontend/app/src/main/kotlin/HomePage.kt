@@ -1,6 +1,4 @@
 import androidx.compose.runtime.Composable
-import com.hooked.R
-import com.hooked.theme.HookedTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.Image
@@ -9,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.material.icons.Icons
@@ -20,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,11 +45,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-import com.area.AppViewModelFactory
-import com.area.workflows.Workflow
-import com.area.workflows.WorkflowCard
-import com.area.workflows.WorkflowsUiState
-import com.area.workflows.WorkflowsViewModel
+import com.hooked.R
+import com.hooked.theme.HookedTheme
+import com.hooked.AppViewModelFactory
+import com.hooked.workflows.Workflow
+import com.hooked.workflows.WorkflowCard
+import com.hooked.workflows.WorkflowsUiState
+import com.hooked.workflows.WorkflowsViewModel
 
 @Composable
 fun HomePage(
@@ -119,8 +120,8 @@ fun HomeTopBar(onLogoutClick: () -> Unit){
         actions = {
             OutlinedButton(
                 onClick = onLogoutClick,
-                border = BorderStroke(2.dp, HookedTheme.colors.primary),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = HookedTheme.colors.primary)
+                border = BorderStroke(1.dp, HookedTheme.colors.border),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = HookedTheme.colors.surface, contentColor = HookedTheme.colors.text)
             ) {
                 Text("Logout")
             }
@@ -136,12 +137,13 @@ fun DataOverview(workflows: List<Workflow>?) {
     Box(modifier = Modifier
         .fillMaxWidth()
         .padding(15.dp)
-        .background(HookedTheme.colors.surface.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+        .background(HookedTheme.colors.surface, RoundedCornerShape(10.dp))
+        .border(1.dp, HookedTheme.colors.line, RoundedCornerShape(10.dp))
         .padding(15.dp)
     ) {
         Column {
-            Text("Total of ${total ?: "–"} workflows", color = HookedTheme.colors.onCanvas)
-            Text(if (total == null || running == null) "– running, – paused" else "$running running, ${total - running} paused", color = HookedTheme.colors.onCanvasMuted)
+            Text("Total of ${total ?: "–"} workflows", color = HookedTheme.colors.text)
+            Text(if (total == null || running == null) "– running, – paused" else "$running running, ${total - running} paused", color = HookedTheme.colors.muted)
         }
     }
 }
@@ -156,17 +158,17 @@ fun WorkflowSearchBar() {
             placeholder = {Text("Search by name or services")},
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = HookedTheme.colors.surface.copy(alpha = 0.15f),
-                unfocusedContainerColor = HookedTheme.colors.surface.copy(alpha = 0.15f),
-                focusedBorderColor = HookedTheme.colors.onCanvas,
-                unfocusedBorderColor = HookedTheme.colors.onCanvasMuted,
-                focusedTextColor = HookedTheme.colors.onCanvas,
-                unfocusedTextColor = HookedTheme.colors.onCanvas,
-                focusedPlaceholderColor = HookedTheme.colors.onCanvasMuted,
-                unfocusedPlaceholderColor = HookedTheme.colors.onCanvasMuted,
-                focusedLeadingIconColor = HookedTheme.colors.onCanvasMuted,
-                unfocusedLeadingIconColor = HookedTheme.colors.onCanvasMuted,
-                cursorColor = HookedTheme.colors.onCanvas,
+                focusedContainerColor = HookedTheme.colors.surface,
+                unfocusedContainerColor = HookedTheme.colors.surface,
+                focusedBorderColor = HookedTheme.colors.accent,
+                unfocusedBorderColor = HookedTheme.colors.border,
+                focusedTextColor = HookedTheme.colors.text,
+                unfocusedTextColor = HookedTheme.colors.text,
+                focusedPlaceholderColor = HookedTheme.colors.muted,
+                unfocusedPlaceholderColor = HookedTheme.colors.muted,
+                focusedLeadingIconColor = HookedTheme.colors.muted,
+                unfocusedLeadingIconColor = HookedTheme.colors.muted,
+                cursorColor = HookedTheme.colors.text,
             ),
             leadingIcon = {Icon(Icons.Filled.Search, contentDescription = null)})
 }
@@ -184,8 +186,8 @@ fun WorkflowCardsList(
             Text("We couldn't load your workflows. ${state.error}", color = HookedTheme.colors.onCanvas)
             OutlinedButton(
                 onClick = onRetry,
-                border = BorderStroke(1.dp, HookedTheme.colors.onCanvas),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = HookedTheme.colors.onCanvas)
+                border = BorderStroke(1.dp, HookedTheme.colors.border),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = HookedTheme.colors.surface, contentColor = HookedTheme.colors.text)
             ) {
                 Text("Try again")
             }

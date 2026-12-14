@@ -1,4 +1,4 @@
-package com.area.api
+package com.hooked.api
 
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -11,14 +11,22 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
+@Serializable
+data class FieldError(val path: String = "", val code: String = "")
+
 class ApiException(
     val code: String,
     val status: Int? = null,
     val services: List<String> = emptyList(),
+    val fieldErrors: List<FieldError> = emptyList(),
 ) : Exception(code)
 
 @Serializable
-private data class Problem(val code: String = "unknown", val services: List<String> = emptyList())
+private data class Problem(
+    val code: String = "unknown",
+    val services: List<String> = emptyList(),
+    val errors: List<FieldError> = emptyList(),
+)
 
 val apiJson = Json {
     ignoreUnknownKeys = true
@@ -61,7 +69,7 @@ class ApiClient(
         } catch (_: SerializationException) {
             Problem()
         }
-        return ApiException(problem.code, status, problem.services)
+        return ApiException(problem.code, status, problem.services, problem.errors)
     }
 }
 

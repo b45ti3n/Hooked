@@ -38,6 +38,7 @@
 - [Local development](#local-development)
 - [Testing](#testing)
 - [API](#api)
+- [Android app](#android-app)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [Documentation](#documentation)
@@ -153,7 +154,13 @@ Every other variable has a working default. Each one is described in [`.env.exam
 docker compose up -d --build
 ```
 
-The first build of the Android app takes several minutes. To start only the server and the web client, run `make no-mobile` (or `docker compose up -d --build api worker web`). `make down` stops everything.
+The first build of the Android app takes several minutes. To start only the server and the web client, without the Android app:
+
+```bash
+docker compose up -d --build api worker web
+```
+
+`docker compose down` stops everything.
 
 The `migrate` service applies the database migrations and exits, then the `api` and `worker` services start. Once they are up:
 
@@ -255,6 +262,8 @@ CI runs lint, type-check, build and unit tests for both projects, then the serve
 
 The OpenAPI description is committed as [`server/openapi.json`](server/openapi.json), and a test fails when it doesn't match the code. The contract for every route, with its errors, is in [docs/api.md](docs/api.md).
 
+## Android app
+
 ### Install Android Studio
 
 Android Studio brings everything the app needs: the JDK, the Android SDK, `adb` and the emulator. It is needed to work on the app or to use an emulator. To only install the app on a phone, skip to [On a phone](#on-a-phone-same-wi-fi).
@@ -268,10 +277,25 @@ Android Studio brings everything the app needs: the JDK, the Android SDK, `adb` 
      ```
 
    - macOS and Windows: run the installer.
-2. **First start**: keep the *Standard* setup and accept the licences. It downloads the SDK.
-3. **SDK**: in *Tools → SDK Manager → SDK Platforms*, check **Android 17 (API 37)**. In *SDK Tools*, check *Android SDK Platform-Tools* (`adb`) and *Android Emulator*. Click *Apply*.
-4. **Emulator**: in *Tools → Device Manager*, click **+**, *Create Virtual Device*, choose a phone (*Medium Phone* for example) and an API 37 image, then *Finish*.
-5. **Project**: *File → Open*, choose the **`mobile-frontend`** folder, not the root of the repository. Wait for the Gradle sync to finish.
+2. **First start**: keep the *Standard* setup and accept th+74e licences. It downloads the SDK.
+3. **Project**: on the welcome window, click *Open* and choose the **`mobile-frontend`** folder, not the root of the repository. Wait for the Gradle sync to finish (progress bar at the bottom right).
+
+   The next two steps use the **Tools** menu, which only shows once a project is open:
+   - Linux and Windows: the menus are hidden behind the **☰** button, at the top left of the window. Click it and *File, Edit, View… Tools* appear.
+   - macOS: *Tools* is in the menu bar at the top of the screen.
+
+4. **SDK**: *☰ → Tools → SDK Manager*.
+   - *SDK Platforms* tab: check **Android 17 (API 37)**.
+   - *SDK Tools* tab: check *Android SDK Platform-Tools* (`adb`) and *Android Emulator*.
+   - Click *Apply* and wait for the download.
+5. **Emulator**: *☰ → Tools → Device Manager* (or the phone icon in the right sidebar).
+   - Click **+**, then *Create Virtual Device*.
+   - Choose a phone, *Medium Phone* for example, then *Next*.
+   - Choose an **API 37** system image (download it if asked), then *Finish*.
+   - The emulator is now in the Device Manager list: **▶** starts it.
+
+   Without a project open, both are on the welcome window: *More Actions → SDK Manager* and *More Actions → Virtual Device Manager*.
+
 6. **Terminal**: add `adb` and the JDK to your shell (`~/.zshrc` or `~/.bashrc`), then open a new terminal. On Linux:
 
    ```bash
@@ -285,28 +309,25 @@ On Linux, the emulator needs KVM. If it doesn't start or is very slow, run `sudo
 
 ### Run the Android app after Docker Compose
 
-Docker Compose starts the server and **builds** the app, but doesn't run it: it has to be installed on an emulator or a phone. The `mobile` container shows `Exited (0)` once the build is done, which is normal.
+Docker Compose runs the server. The app itself runs on an emulator, started from Android Studio, or on a phone. The ports below are the defaults of `.env`.
 
-```bash
-make                     # or: docker compose up -d --build
-docker compose ps -a     # api and web are "Up", mobile is "Exited (0)"
-```
+#### On the emulator, with Android Studio
 
-The app is a debug build. The address of the server, `MOBILE_SERVER_URL` in `.env`, is compiled into it: the default only works on an emulator running on the same PC. The ports below are the defaults of `.env`.
-
-#### On the emulator
-
-1. Start the emulator: *Device Manager → ▶*.
-2. Download the app and install it:
+1. Start the server and the web client. Android Studio builds the app, so Docker doesn't have to:
 
    ```bash
-   curl -o /tmp/client.apk http://localhost:8081/client.apk
-   adb install -r /tmp/client.apk
+   docker compose up -d --build api worker web
    ```
 
-3. Open **Area** in the list of apps. At the first sign-in, tap **Allow** when Android asks about nearby devices.
+2. Open `mobile-frontend` in Android Studio.
+3. In the toolbar at the top, choose the emulator in the list of devices, then click **Run ▶**. Android Studio starts the emulator, then builds, installs and opens the app.
+4. At the first sign-in, tap **Allow** when Android asks about nearby devices.
+
+`./gradlew installDebug` in `mobile-frontend/` installs the app from a terminal, on an emulator already started. These builds don't read `.env`: the server address is `serverUrl` in `mobile-frontend/gradle.properties`, and the default works on the emulator.
 
 #### On a phone (same Wi-Fi)
+
+The phone downloads the app built by Docker. The address of the server is compiled into it:
 
 1. In `.env`, set the address of the PC (`hostname -I` on Linux shows it):
 
@@ -314,41 +335,28 @@ The app is a debug build. The address of the server, `MOBILE_SERVER_URL` in `.en
    MOBILE_SERVER_URL=http://<IP of the PC>:8080
    ```
 
-2. Build the app again: `docker compose up -d --build mobile`.
+2. Build and start everything: `docker compose up -d --build`. The `mobile` container shows `Exited (0)` once the app is built, which is normal.
 3. On the phone, open `http://<IP of the PC>:8081/client.apk`, download the file and install it. Android asks to allow installs from the browser.
 
 The IP can change with the network: start again from step 1 when it does.
 
-#### From Android Studio
-
-To work on the app. It uses the server started by Docker Compose, without the APK built by Docker:
-
-1. Start the server and the web client only: `make no-mobile`.
-2. Open `mobile-frontend` in Android Studio, choose the emulator in the toolbar and click **Run ▶**.
-
-`./gradlew installDebug` in `mobile-frontend/` does the same from a terminal. These builds don't read `.env`: the server address is `serverUrl` in `mobile-frontend/gradle.properties`.
-
 #### Create an account
 
-The app can't create one yet:
-
-1. Sign up on the web client, http://localhost:8081.
-2. Open the link of the confirmation email in Mailpit, http://localhost:8025.
+1. On the login page of the app, tap **Create one** and fill in the form. Signing up on the web client works too.
+2. On the PC, open the link of the confirmation email in Mailpit, http://localhost:8025.
 3. Sign in on the app with the same email and password. The list is empty until you create a workflow on the web client.
 
 #### Problems
 
 | Symptom | Fix |
 |---|---|
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The app was installed from the other source (Docker or Android Studio), which signs it with another key. Run `adb uninstall com.area`, then install again |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The app was installed from the other source (Docker or Android Studio), which signs it with another key. Run `adb uninstall com.hooked`, then install again |
 | `adb: no devices/emulators found` | Start the emulator first, and check with `adb devices` |
-| "Can't reach the server" | Check that http://localhost:8080/api/health/live answers on the PC, that the app was built with the right server address, and that the "nearby devices" permission is allowed (*Settings → Apps → Area → Permissions*) |
+| "Can't reach the server" | Check that http://localhost:8080/api/health/live answers on the PC, that the app was built with the right server address, and that the "nearby devices" permission is allowed (*Settings → Apps → Hooked → Permissions*) |
 | The phone can't open the download page | Some networks (schools, for example) block devices from reaching each other. Use the phone's hotspot, and set the PC's new IP |
-| http://localhost:8081/client.apk gives a 404 | The app isn't built: run `make`, and read the build errors it prints if it fails |
+| http://localhost:8081/client.apk gives a 404 | The app isn't built: run `docker compose up -d --build mobile`, and read the build errors it prints if it fails |
 | `JAVA_HOME is not set` | See step 6 of the installation |
-| Names in red in Android Studio, but the app builds | *File → Sync Project with Gradle Files*, then *Build → Assemble Project* |
-
-## Public API
+| Names in red in Android Studio, but the app builds | *☰ → File → Sync Project with Gradle Files*, then *☰ → Build → Assemble Project* |
 
 ## Deployment
 
