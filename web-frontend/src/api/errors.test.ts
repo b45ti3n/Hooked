@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { paths } from './schema';
 import { createErrorMiddleware, type ApiErrorHandlers } from './errors';
 
-function clientReturning(fetchImpl: () => Promise<Response>) {
+function clientReturning(
+  fetchImpl: () => Promise<Response>,
+  quietPaths?: string[],
+) {
   const handlers = {
     onUnauthorized: vi.fn<ApiErrorHandlers['onUnauthorized']>(),
     onError: vi.fn<ApiErrorHandlers['onError']>(),
+    quietPaths,
   };
   const client = createClient<paths>({
     baseUrl: 'http://api.test',
@@ -57,5 +61,35 @@ describe('createErrorMiddleware', () => {
     });
     await expect(request(client)).rejects.toThrow('Failed to fetch');
     expect(handlers.onError).toHaveBeenCalledWith(null);
+  });
+
+  it('stays quiet on the failures of a quiet path, but not on a 401', async () => {
+    const failing = clientReturning(
+      async () => new Response(null, { status: 502 }),
+      ['/anything'],
+    );
+    await request(failing.client);
+    expect(failing.handlers.onError).not.toHaveBeenCalled();
+
+    const unreachable = clientReturning(async () => {
+      throw new TypeError('Failed to fetch');
+    }, ['/anything']);
+    await expect(request(unreachable.client)).rejects.toThrow('Failed to fetch');
+    expect(unreachable.handlers.onError).not.toHaveBeenCalled();
+
+    const signedOut = clientReturning(
+      async () => new Response(null, { status: 401 }),
+      ['/anything'],
+    );
+    await request(signedOut.client);
+    expect(signedOut.handlers.onUnauthorized).toHaveBeenCalledOnce();
+  });
+
+  it('stays quiet when the caller aborts the request', async () => {
+    const { client, handlers } = clientReturning(async () => {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    });
+    await expect(request(client)).rejects.toThrow('aborted');
+    expect(handlers.onError).not.toHaveBeenCalled();
   });
 });

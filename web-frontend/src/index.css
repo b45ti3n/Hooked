@@ -2,84 +2,209 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/*
+ * The palette: an Atlantic harbour by day, the deep ocean by night.
+ *  - Water: the page, the sidebar and the cards. In light, mist under foam; in
+ *    dark, panels get lighter as they come closer to the surface.
+ *  - Main: deep sea blue (pale light in dark). The primary buttons, the hook.
+ *  - Highlight: buoy orange (amber in dark). Links, focus, the selection,
+ *    links between nodes and the fishing line, and nothing else.
+ *  - Live: teal. Switches that are on, workflows that run.
+ * Crimson and green are kept for danger and success; crimson always comes with
+ * an icon, since it isn't far from the orange. These are the only colours of
+ * the app: every token below is one of them (or a mix of two), and Tailwind's
+ * own colours are switched off further down, so a component can't reach for
+ * another. Service logos, which come from the catalogue, are the one exception.
+ *
+ * Contrast (WCAG): 7:1 for the main text, 4.5:1 for other text, 3:1 for the
+ * lines of controls and the focus ring. Lowest values, on the sidebar or page:
+ *   light  text 10.0   muted 4.9   accent 4.7   live 4.7   danger 5.5
+ *          border 3.0  white on primary 9.6
+ *   dark   text 10.5   muted 6.0   accent 7.0   live 6.2   danger 6.2
+ *          border 3.2  primary-contrast on primary 11.5
+ *   canvas light  text 11.2   muted 5.4   edge 5.2 (on the canvas)
+ *          dark   text 11.4   muted 6.5   edge 7.7 (on a node)
+ * `--hook-line` is brighter than the accent in light: use it for the logo's
+ * line only, never for text.
+ */
+:root {
+  --sea-mist: #dfe9ea;
+  --wet-slate: #d0dee1;
+  --slate-wash: #bfd1d6;
+  --slate-line: #c3d3d7;
+  --foam: #f8fbfb;
+  --foam-shade: #e8f0f1;
+  --harbour-ink: #10303e;
+  --harbour-muted: #466069;
+  --harbour-border: #66818a;
+  --deep-sea: #1c4a60;
+  --deep-sea-dark: #123648;
+  --buoy: #c9541a;
+  --buoy-dark: #a0400d;
+  --harbour-teal: #1b6965;
+  --crimson: #a3163f;
+  --kelp: #22694a;
+
+  --deep-water: #071a2b;
+  --midwater: #0a2135;
+  --near-surface: #0f2b42;
+  --shallows: #173852;
+  --water-line: #21455f;
+  --moonlit-foam: #e3f0f4;
+  --moonlit-muted: #a0bac8;
+  --moonlit-border: #6588a0;
+  --pale-light: #a9d8ea;
+  --pale-light-bright: #c9e8f3;
+  --amber: #ffb74a;
+  --plankton: #62c9c0;
+  --pale-crimson: #ff9db4;
+  --sea-glass: #8fdcae;
+}
+
 :root {
   color-scheme: light;
 
-  --canvas: #2e6c85;
-  --on-canvas: #ffffff;
-  --on-canvas-muted: #d7ebf0;
+  /* The page, and the text right on it. */
+  --canvas: var(--sea-mist);
+  --on-canvas: var(--harbour-ink);
+  --on-canvas-muted: var(--harbour-muted);
 
-  --sidebar: #eef4f5;
-  --sidebar-active: #d3e6ea;
+  --sidebar: var(--wet-slate);
+  --sidebar-active: var(--slate-wash);
 
-  --surface: #f7fafa;
-  --subtle: #e3eef0;
-  --text: #12313c;
-  --muted: #4a6670;
-  --border: #6e8c96;
+  /* Cards, panels, dialogs and the controls inside them. */
+  --surface: var(--foam);
+  --subtle: var(--foam-shade);
+  --text: var(--harbour-ink);
+  --muted: var(--harbour-muted);
+  /* Lines of inputs (3:1 at least); `--line` outlines cards and splits groups. */
+  --border: var(--harbour-border);
+  --line: var(--slate-line);
 
-  --primary: #2b5a6c;
-  --primary-hover: #1f4553;
+  /* The main colour: the most likely action of a view. */
+  --primary: var(--deep-sea);
+  --primary-hover: var(--deep-sea-dark);
   --primary-contrast: #ffffff;
 
-  --accent: #f2d3d6;
-  --accent-text: #12313c;
-  --turquoise: #6fb3ad;
-  --angel: #93c4cf;
+  /* The highlight: links, focus, selection. */
+  --accent: var(--buoy-dark);
+  --accent-hover: color-mix(in srgb, var(--buoy-dark) 80%, var(--harbour-ink));
+  --accent-contrast: #ffffff;
 
-  --danger: #b3263e;
-  --danger-hover: #921d31;
+  /* On, or running. */
+  --live: var(--harbour-teal);
+
+  --danger: var(--crimson);
+  --danger-hover: color-mix(in srgb, var(--crimson) 82%, var(--harbour-ink));
   --danger-contrast: #ffffff;
-  --success: #196b56;
+  --success: var(--kelp);
 
-  --focus: #2483b3;
+  --focus: var(--accent);
+  --scrim: var(--deep-water);
+  /* The fishing line of the logo. */
+  --hook-line: var(--buoy);
+  /* Decorative water: the sign-in waves, the swell of a run. */
+  --wave: var(--deep-sea);
 
-  --sea-top: #6fb3ad;
-  --sea-bottom: #2b5a6c;
+  /* Workflow canvas: the mist of the page, with nodes of foam. */
+  --flow: var(--sea-mist);
+  --flow-dots: #a3b8be;
+  --flow-node: var(--foam);
+  --flow-node-hover: var(--foam-shade);
+  --flow-border: var(--harbour-border);
+  --flow-text: var(--harbour-ink);
+  --flow-muted: var(--harbour-muted);
+  --flow-handle: var(--harbour-muted);
+  /* Links, hooks and the selection: the orange of the highlight. */
+  --flow-edge: var(--buoy-dark);
+  --flow-selected: var(--buoy-dark);
+  --flow-live: var(--harbour-teal);
+  --flow-danger: var(--crimson);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --canvas: #0f2547;
-  --on-canvas: #e8f6f9;
-  --on-canvas-muted: #a9c6da;
+  --canvas: var(--deep-water);
+  --on-canvas: var(--moonlit-foam);
+  --on-canvas-muted: var(--moonlit-muted);
 
-  --sidebar: #0b1c38;
-  --sidebar-active: #1d3f73;
+  --sidebar: var(--midwater);
+  --sidebar-active: var(--shallows);
 
-  --surface: #163665;
-  --subtle: #1d4378;
-  --text: #e8f6f9;
-  --muted: #a9c6da;
-  --border: #6e97cc;
+  --surface: var(--near-surface);
+  --subtle: var(--shallows);
+  --text: var(--moonlit-foam);
+  --muted: var(--moonlit-muted);
+  --border: var(--moonlit-border);
+  --line: var(--water-line);
 
-  --primary: #82d7e1;
-  --primary-hover: #a5e3ea;
-  --primary-contrast: #0b1c38;
+  --primary: var(--pale-light);
+  --primary-hover: var(--pale-light-bright);
+  --primary-contrast: var(--deep-water);
 
-  --accent: #cb9fbf;
-  --accent-text: #0b1c38;
-  --turquoise: #82d7e1;
-  --angel: #906fac;
+  --accent: var(--amber);
+  --accent-hover: color-mix(in srgb, var(--amber) 75%, #ffffff);
+  --accent-contrast: var(--deep-water);
 
-  --danger: #ff9aae;
-  --danger-hover: #ffb8c6;
-  --danger-contrast: #0b1c38;
-  --success: #7fdbb6;
+  --live: var(--plankton);
 
-  --focus: #82d7e1;
+  --danger: var(--pale-crimson);
+  --danger-hover: color-mix(in srgb, var(--pale-crimson) 75%, #ffffff);
+  --danger-contrast: var(--deep-water);
+  --success: var(--sea-glass);
 
-  --sea-top: #2483b3;
-  --sea-bottom: #0b1c38;
+  --hook-line: var(--amber);
+  --wave: var(--plankton);
+
+  /* Workflow canvas: deeper than the cards, so the nodes stand out. */
+  --flow: #0a2236;
+  --flow-dots: #25465f;
+  --flow-node: #12324a;
+  --flow-node-hover: #1a3f5a;
+  --flow-border: #3a617c;
+  --flow-text: var(--moonlit-foam);
+  --flow-muted: var(--moonlit-muted);
+  --flow-handle: var(--moonlit-muted);
+  /* Links, hooks and the selection: the amber. */
+  --flow-edge: var(--amber);
+  --flow-selected: var(--amber);
+  --flow-live: var(--plankton);
+  --flow-danger: var(--pale-crimson);
 }
 
-.on-canvas {
-  --focus: var(--on-canvas);
+/* Increase Contrast: secondary text and lines get as strong as the text. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='dark'] {
+    --muted: var(--text);
+    --border: var(--text);
+    --line: var(--border);
+    --on-canvas-muted: var(--on-canvas);
+    --flow-muted: var(--flow-text);
+    --flow-border: var(--flow-text);
+  }
+}
+
+/* Only the palette: Tailwind's red-500, gray-200, black… don't exist here. */
+@theme {
+  --color-*: initial;
 }
 
 @theme inline {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Nunito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Corners by role; buttons, switches and tags are pills (rounded-full). */
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-dialog: 1.5rem;
+
+  --animate-dialog-in: dialog-in 220ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  --animate-dialog-out: dialog-in 120ms ease-in reverse;
+  --animate-scrim-in: scrim-in 160ms ease-out;
+  --animate-scrim-out: scrim-in 120ms ease-in reverse;
+  --animate-hook-tug: hook-tug 700ms cubic-bezier(0.3, 0, 0.3, 1);
 
   --color-canvas: var(--canvas);
   --color-on-canvas: var(--on-canvas);
@@ -91,20 +216,58 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-line: var(--line);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-contrast: var(--primary-contrast);
   --color-accent: var(--accent);
-  --color-accent-text: var(--accent-text);
-  --color-turquoise: var(--turquoise);
-  --color-angel: var(--angel);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-live: var(--live);
+  --color-wave: var(--wave);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-contrast: var(--danger-contrast);
   --color-success: var(--success);
   --color-focus: var(--focus);
-  --color-sea-top: var(--sea-top);
-  --color-sea-bottom: var(--sea-bottom);
+  --color-scrim: var(--scrim);
+  --color-flow: var(--flow);
+  --color-flow-node: var(--flow-node);
+  --color-flow-node-hover: var(--flow-node-hover);
+  --color-flow-border: var(--flow-border);
+  --color-flow-text: var(--flow-text);
+  --color-flow-muted: var(--flow-muted);
+  --color-flow-handle: var(--flow-handle);
+  --color-flow-edge: var(--flow-edge);
+  --color-flow-selected: var(--flow-selected);
+  --color-flow-live: var(--flow-live);
+  --color-flow-danger: var(--flow-danger);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The line pulls the hook back, and it settles. */
+@keyframes hook-tug {
+  20% {
+    transform: translateX(-7px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-1.5px);
+  }
 }
 
 @layer base {
@@ -113,57 +276,84 @@
   }
 }
 
-/* Workflow canvas (React Flow), drawn with the app's tokens in both themes. */
+/* Reduce Motion: state changes still show, they just don't slide or fade. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Workflow canvas (React Flow): every edge in one colour. */
 .react-flow {
   --xy-background-color: transparent;
-  --xy-background-pattern-color: color-mix(
-    in srgb,
-    var(--on-canvas) 30%,
-    transparent
-  );
-  --xy-edge-stroke: var(--accent);
-  --xy-edge-stroke-width: 2.5;
-  --xy-edge-stroke-selected: var(--on-canvas);
-  --xy-connectionline-stroke: var(--on-canvas);
-  --xy-connectionline-stroke-width: 2.5;
+  --xy-background-pattern-color: var(--flow-dots);
+  --xy-edge-stroke: var(--flow-edge);
+  --xy-edge-stroke-width: 2;
+  --xy-edge-stroke-selected: var(--flow-edge);
+  --xy-connectionline-stroke: var(--flow-edge);
+  --xy-connectionline-stroke-width: 2;
   --xy-node-background-color: transparent;
   --xy-node-border: none;
   --xy-node-boxshadow-selected: none;
-  --xy-controls-button-background-color: var(--surface);
-  --xy-controls-button-background-color-hover: var(--subtle);
-  --xy-controls-button-color: var(--text);
-  --xy-controls-button-color-hover: var(--text);
-  --xy-controls-button-border-color: var(--border);
+  --xy-controls-button-background-color: var(--flow-node);
+  --xy-controls-button-background-color-hover: var(--flow-node-hover);
+  --xy-controls-button-color: var(--flow-text);
+  --xy-controls-button-color-hover: var(--flow-text);
+  --xy-controls-button-border-color: var(--flow-border);
+  --xy-controls-box-shadow: 0 4px 12px
+    color-mix(in srgb, var(--scrim) 60%, transparent);
   --xy-selection-background-color: color-mix(
     in srgb,
-    var(--on-canvas) 12%,
+    var(--flow-selected) 10%,
     transparent
   );
-  --xy-selection-border: 1px dashed var(--on-canvas);
+  --xy-selection-border: 1px dashed var(--flow-selected);
   --xy-attribution-background-color: transparent;
-  --xy-handle-background-color: var(--accent);
-  --xy-handle-border-color: var(--canvas);
+  --xy-handle-background-color: var(--flow-handle);
+  --xy-handle-border-color: var(--flow-node);
+}
+
+.react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--flow-border);
+  border-radius: var(--radius-control);
+}
+
+.react-flow__controls-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .react-flow__attribution a {
-  color: var(--on-canvas-muted);
+  color: var(--flow-muted);
 }
 
 .react-flow__node:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 6px;
-  border-radius: 0.75rem;
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-card);
 }
 
-.react-flow__edge.branch-then:not(.selected) .react-flow__edge-path {
-  stroke: var(--success);
-}
-
-.react-flow__edge.branch-else:not(.selected) .react-flow__edge-path {
-  stroke: var(--danger);
+/* A selected edge keeps the colour, and only gets thicker with a soft glow. */
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px var(--flow-edge));
 }
 
 .react-flow__handle.connectingto,
 .react-flow__handle.valid {
-  filter: drop-shadow(0 0 4px var(--on-canvas));
+  background: var(--flow-edge);
+  filter: drop-shadow(0 0 4px var(--flow-edge));
+}
+
+/* The hook lights up instead of filling its box. */
+.react-flow__handle.hook-handle.connectingto,
+.react-flow__handle.hook-handle.valid {
+  background: transparent;
+  color: var(--flow-edge);
 }

@@ -128,7 +128,7 @@ describe('AuthService', () => {
         to: 'ada@example.com',
         mail: AccountExistsMail,
       });
-      expect(mail.locale).toBe('fr'); // The owner's language, not the request's.
+      expect(mail.locale).toBe('fr');
       mailbox.assertNotSent({ mail: VerifyEmailMail });
       expect(store.users).toEqual([owner]);
       expect(store.verificationTokens).toEqual([]);
@@ -455,7 +455,6 @@ describe('AuthService', () => {
       await expect(auth.refresh(first.refreshToken)).rejects.toMatchObject(
         invalid,
       );
-      // The holder of the newest token is signed out too: who is the thief is unknown.
       await expect(auth.refresh(second.refreshToken)).rejects.toMatchObject(
         invalid,
       );

@@ -147,11 +147,9 @@ describe('Webhooks (e2e)', () => {
       title: 'Too bright',
       author: 'hubot',
     });
-    // The owner's access was checked with their own token.
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(init.headers).toMatchObject({ Authorization: 'Bearer ghu_owner' });
 
-    // GitHub redelivers: same id, nothing new.
     await deliver('issues', issueOpened, { deliveryId: 'delivery-1' })
       .expect(202)
       .expect({ queued: 0 });

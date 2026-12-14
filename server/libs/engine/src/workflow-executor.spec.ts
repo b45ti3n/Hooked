@@ -373,7 +373,6 @@ describe('executeWorkflow', () => {
       const result = await run(
         chain(reaction('a', {}, 'fetching')),
         registry({
-          // What `fetch(url, { signal })` does when the signal aborts.
           fetching: (_params, { signal }) =>
             new Promise((_, reject) => {
               signal.addEventListener('abort', () =>

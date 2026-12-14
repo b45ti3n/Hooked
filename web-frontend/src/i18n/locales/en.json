@@ -54,7 +54,7 @@
       "addCondition": "Condition",
       "addConditionLabel": "Add a condition",
       "conditionLimit": "A workflow has at most one condition.",
-      "hint": "Drag from a node's dot to another node's hook to link them. Select a node or link and press Delete to remove it.",
+      "hint": "Drag from the dot on the right of a node to the hook on the left of another to link them. Select a node or link and press Delete to remove it.",
       "fixFirst_one": "Fix {{count}} problem before saving.",
       "fixFirst_other": "Fix {{count}} problems before saving.",
       "reload": "Load the latest version",
@@ -71,7 +71,9 @@
       "append": "Add a reaction after {{name}}",
       "appendBranch": "Add a reaction when {{name}} is {{branch}}",
       "issues_one": "{{count}} problem",
-      "issues_other": "{{count}} problems"
+      "issues_other": "{{count}} problems",
+      "moreFields_one": "+{{count}} more field",
+      "moreFields_other": "+{{count}} more fields"
     },
     "inspector": {
       "label": "Node settings",

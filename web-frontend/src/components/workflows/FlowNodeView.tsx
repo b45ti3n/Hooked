@@ -1,28 +1,80 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react';
-import type { ReactNode } from 'react';
+import {
+  Handle,
+  Position,
+  useNodeConnections,
+  type NodeProps,
+} from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 import { catalogEntry, type FlowNode } from '../../workflows/graph';
+import type { ParamSchema, ServiceDefinition } from '../../services';
 import type { Branch, WorkflowNode } from '../../workflows';
 import { HookIcon } from '../Logo';
+import { PlusIcon } from '../ui/icons';
 import { useEditor } from './editorContext';
+import { CheckIcon, NodeTile } from './nodeIcons';
+import { useParamOptions } from './useParamOptions';
 
-const sourceHandleClass =
-  '!size-3.5 !border-2 !border-canvas !bg-accent hover:!scale-125 transition-transform';
+/**
+ * Vertical centre of a node's header, in px. Handles sit there, so edges
+ * between nodes on the same row stay straight whatever their body holds.
+ */
+const HEADER_CENTER = 26;
 
-/** The hook other nodes link into, on the left of every node but the trigger. */
-function HookHandle() {
+/** Most fields listed under a node; the rest are counted. */
+const MAX_FIELDS = 4;
+
+const handleClass =
+  '!size-2.5 !min-w-0 !rounded-full !border-2 !border-flow-node !bg-flow-handle transition-transform hover:!scale-150 hover:!bg-flow-edge';
+
+/** Size of the hook lying on its side, in px: the eye on the left, the bend on the right. */
+const HOOK = { width: 32, height: 20 };
+/** How far the bend of the hook reaches over the left edge of the node. */
+const HOOK_OVERLAP = 6;
+/**
+ * How far into the hook's chain the incoming line ends. React Flow ends it at
+ * the left edge of the handle, so the box starts this far inside the drawing:
+ * the line runs under the first link instead of stopping at its edge.
+ */
+const HOOK_JOIN = 3;
+
+/**
+ * The hook other nodes link into, on the left of every node but the trigger.
+ * The incoming line ends at its eye and its bend catches the edge of the
+ * node, so a linked node looks hooked. Amber like the lines once something
+ * hangs from it, muted while it waits for a link. It tugs when it catches.
+ */
+function HookHandle({ nodeId }: { nodeId: string }) {
+  const { caught } = useEditor();
+  const tug = caught?.nodeId === nodeId ? caught.count : 0;
+  const linked = useNodeConnections({ handleType: 'target' }).length > 0;
   return (
     <Handle
       type="target"
       position={Position.Left}
-      className="!-left-5 !flex !h-8 !w-6 !items-center !justify-center !rounded-none !border-0 !bg-transparent"
+      className={`hook-handle !min-w-0 !rounded-none !border-0 !bg-transparent ${linked ? 'text-flow-edge' : 'text-flow-muted'}`}
+      style={{
+        top: HEADER_CENTER,
+        left: HOOK_OVERLAP + HOOK_JOIN - HOOK.width,
+        width: HOOK.width,
+        height: HOOK.height,
+        transform: 'translateY(-50%)',
+        ['--hook-line' as string]: 'currentColor',
+      }}
     >
-      <HookIcon className="pointer-events-none h-8 w-auto -rotate-90 text-on-canvas" />
+      <span
+        key={tug}
+        className={`pointer-events-none absolute inset-0 ${tug > 0 ? 'animate-hook-tug' : ''}`}
+      >
+        <HookIcon
+          className="absolute top-1/2 h-8 w-auto -translate-x-1/2 -translate-y-1/2 -rotate-90"
+          style={{ left: `calc(50% - ${HOOK_JOIN}px)` }}
+        />
+      </span>
     </Handle>
   );
 }
 
-/** n8n-style "+" after a free output: adds a reaction there. */
+/** Small "+" after a free output: adds a reaction there. */
 function AppendButton({
   nodeId,
   branch,
@@ -45,18 +97,33 @@ function AppendButton({
         event.stopPropagation();
         append(nodeId, branch);
       }}
-      className={`nodrag nopan absolute flex size-6 items-center justify-center rounded-md border border-on-canvas-muted bg-canvas text-sm leading-none text-on-canvas outline-none hover:border-on-canvas hover:bg-on-canvas hover:text-canvas focus-visible:outline-2 focus-visible:outline-focus ${className}`}
+      className={`nodrag nopan absolute flex size-6 -translate-y-1/2 items-center justify-center rounded-full border border-flow-border bg-flow-node text-flow-muted transition-colors outline-none hover:border-flow-edge hover:text-flow-edge focus-visible:outline-3 focus-visible:outline-focus ${className}`}
     >
-      +
+      <PlusIcon className="size-3.5" />
     </button>
   );
 }
 
-/** Name and subtitle of a node, from the catalogue. */
+/** One filled param of a node, as listed under it. */
+interface FieldLine {
+  name: string;
+  schema: ParamSchema;
+  value: unknown;
+}
+
+/** Whether a param value is worth showing: not empty. */
+function isFilled(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim() !== '';
+  if (Array.isArray(value)) return value.length > 0;
+  return typeof value === 'number' || typeof value === 'boolean';
+}
+
+/** Service, name, subtitle and filled params of a node, from the catalogue. */
 function useNodeText(node: WorkflowNode): {
+  service?: ServiceDefinition;
   title: string;
   subtitle: string;
-  glyph: ReactNode;
+  fields: FieldLine[];
 } {
   const { t } = useTranslation();
   const { catalog } = useEditor();
@@ -67,125 +134,208 @@ function useNodeText(node: WorkflowNode): {
     return {
       title: t('workflows.node.condition'),
       subtitle: operator?.name ?? '',
-      glyph: 'if',
+      fields: [],
     };
   }
   const service = catalog.services.find((s) => s.id === node.service);
   const entry = catalogEntry(node, catalog);
+  const fields = Object.entries(entry?.params.properties ?? {})
+    .map(([name, schema]) => ({ name, schema, value: node.params[name] }))
+    .filter((field) => isFilled(field.value));
   return {
     title:
       entry?.name ??
       (node.type === 'trigger'
         ? t('workflows.node.chooseTrigger')
         : t('workflows.node.chooseReaction')),
-    subtitle: service?.name ?? '',
-    glyph: service ? service.name.charAt(0) : '?',
+    service,
+    subtitle: service?.name ?? t(`workflows.node.${node.type}`),
+    fields,
   };
 }
 
 /**
- * A trigger, reaction or condition on the canvas: a turquoise tile with its
- * service's initial, its name below, a hook on the left to link into it and
- * a dot on the right to link out of it (one per branch for a condition).
+ * One param under a node: its title and its value. A value picked from the
+ * user's account (`x-options`) shows the label of its choice, such as
+ * `#general` for a channel id, like the field in the settings does.
+ */
+function FieldRow({
+  serviceId,
+  field,
+  params,
+}: {
+  serviceId: string;
+  field: FieldLine;
+  params: Record<string, unknown>;
+}) {
+  const { t } = useTranslation();
+  const { state } = useParamOptions(serviceId, field.schema, params);
+  const { value } = field;
+  let text: string;
+  if (typeof value === 'boolean') {
+    text = value ? t('workflows.inspector.yes') : t('workflows.inspector.no');
+  } else if (Array.isArray(value)) {
+    text = value.map(String).join(', ');
+  } else {
+    text = String(value);
+  }
+  if (state.status === 'ready') {
+    text = state.options.find((o) => o.value === value)?.label ?? text;
+  }
+  return (
+    <div className="flex min-w-0 items-baseline gap-2">
+      <dt className="max-w-[45%] shrink-0 truncate text-flow-muted">
+        {field.schema.title ?? field.name}
+      </dt>
+      <dd title={text} className="min-w-0 truncate font-mono text-flow-text">
+        {text}
+      </dd>
+    </div>
+  );
+}
+
+/** The filled params of a trigger or reaction, one per line. */
+function FieldList({
+  node,
+  fields,
+}: {
+  node: WorkflowNode;
+  fields: FieldLine[];
+}) {
+  const { t } = useTranslation();
+  if (node.type === 'condition' || fields.length === 0) return null;
+  const hidden = fields.length - MAX_FIELDS;
+  return (
+    <div className="px-3 pb-2.5">
+      <dl className="flex flex-col gap-0.5 rounded-control bg-flow px-2 py-1.5 text-xs">
+        {fields.slice(0, MAX_FIELDS).map((field) => (
+          <FieldRow
+            key={field.name}
+            serviceId={node.service}
+            field={field}
+            params={node.params}
+          />
+        ))}
+        {hidden > 0 && (
+          <p className="text-flow-muted">
+            {t('workflows.node.moreFields', { count: hidden })}
+          </p>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/** Right of the header: problems after a save attempt, else whether the node is set up. */
+function StatusMark({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const { issueCounts, readyIds } = useEditor();
+  const issues = issueCounts.get(id) ?? 0;
+  if (issues > 0) {
+    return (
+      <span className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-flow-danger text-[0.65rem] font-bold text-flow-node">
+        <span aria-hidden="true">{issues}</span>
+        <span className="sr-only">
+          {t('workflows.node.issues', { count: issues })}
+        </span>
+      </span>
+    );
+  }
+  if (readyIds.has(id)) {
+    return (
+      <span className="shrink-0 text-flow-live">
+        <CheckIcon />
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="size-4 shrink-0 rounded-full border-2 border-flow-muted/50"
+    />
+  );
+}
+
+/**
+ * A trigger, reaction or condition on the canvas: a card with its
+ * service's icon, its name and service, a handle on the left to link into it
+ * and one on the right to link out of it (one per branch for a condition).
  */
 export function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
   const { t } = useTranslation();
   const { issueCounts } = useEditor();
   const node = data.node;
-  const { title, subtitle, glyph } = useNodeText(node);
-  const issues = issueCounts.get(id) ?? 0;
+  const { service, title, subtitle, fields } = useNodeText(node);
+  const hasIssues = (issueCounts.get(id) ?? 0) > 0;
   const isTrigger = node.type === 'trigger';
   const isCondition = node.type === 'condition';
 
   return (
-    <div className="flex w-24 flex-col items-center gap-1.5 text-center">
-      <div
-        className={[
-          'relative flex size-20 items-center justify-center text-3xl font-semibold shadow-md transition-[outline]',
-          isCondition
-            ? 'bg-angel text-sea-bottom'
-            : 'bg-turquoise text-sea-bottom',
-          isTrigger ? 'rounded-l-[2.5rem] rounded-r-xl' : 'rounded-xl',
-          selected ? 'outline-3 outline-offset-3 outline-on-canvas' : '',
-          issues > 0 ? 'ring-3 ring-danger' : '',
-        ].join(' ')}
-      >
-        <span
-          aria-hidden="true"
-          className={isCondition ? 'font-mono text-2xl italic' : ''}
-        >
-          {glyph}
-        </span>
-        {isTrigger && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1.5 left-3 text-sm text-accent"
-          >
-            ⚡
-          </span>
-        )}
-        {issues > 0 && (
-          <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-danger text-xs font-bold text-danger-contrast">
-            <span aria-hidden="true">{issues}</span>
-            <span className="sr-only">
-              {t('workflows.node.issues', { count: issues })}
-            </span>
-          </span>
-        )}
-
-        {!isTrigger && <HookHandle />}
-
-        {isCondition ? (
-          <>
-            {(['then', 'else'] as const).map((branch) => (
-              <div
-                key={branch}
-                className="absolute right-0 flex items-center"
-                style={{ top: branch === 'then' ? '30%' : '70%' }}
-              >
-                <Handle
-                  id={branch}
-                  type="source"
-                  position={Position.Right}
-                  className={`${sourceHandleClass} ${branch === 'then' ? '!bg-success' : '!bg-danger'}`}
-                />
-                <span className="pointer-events-none absolute left-4 -translate-y-1/2 text-[0.65rem] font-semibold whitespace-nowrap text-on-canvas">
-                  {t(`workflows.node.${branch}`)}
-                </span>
-                <AppendButton
-                  nodeId={id}
-                  branch={branch}
-                  label={t('workflows.node.appendBranch', {
-                    name: title,
-                    branch: t(`workflows.node.${branch}`),
-                  })}
-                  className="left-14 -translate-y-1/2"
-                />
-              </div>
-            ))}
-          </>
-        ) : (
-          <>
-            <Handle
-              type="source"
-              position={Position.Right}
-              className={sourceHandleClass}
-            />
-            <AppendButton
-              nodeId={id}
-              label={t('workflows.node.append', { name: title })}
-              className="top-1/2 -right-12 -translate-y-1/2"
-            />
-          </>
-        )}
+    <div
+      className={[
+        'relative w-56 rounded-card border bg-flow-node text-flow-text transition-[border-color,box-shadow]',
+        selected
+          ? 'border-flow-selected ring-3 ring-flow-selected/25'
+          : hasIssues
+            ? 'border-flow-danger/70'
+            : 'border-flow-border hover:border-flow-muted/60',
+      ].join(' ')}
+    >
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <NodeTile node={node} service={service} />
+        <div className="min-w-0 flex-1 text-left">
+          <p className="truncate text-sm leading-tight font-bold">{title}</p>
+          <p className="truncate text-xs leading-tight text-flow-muted">
+            {subtitle}
+          </p>
+        </div>
+        <StatusMark id={id} />
       </div>
-      <p className="w-36 text-sm leading-tight font-medium text-on-canvas">
-        {title}
-      </p>
-      {subtitle && (
-        <p className="-mt-1 w-36 text-xs leading-tight text-on-canvas-muted">
-          {subtitle}
-        </p>
+
+      <FieldList node={node} fields={fields} />
+
+      {!isTrigger && <HookHandle nodeId={id} />}
+
+      {isCondition ? (
+        <div className="border-t border-flow-border py-1">
+          {(['then', 'else'] as const).map((branch) => (
+            <div
+              key={branch}
+              className="relative flex h-7 items-center justify-end px-3 text-xs font-medium"
+            >
+              {t(`workflows.node.${branch}`)}
+              <Handle
+                id={branch}
+                type="source"
+                position={Position.Right}
+                className={handleClass}
+              />
+              <AppendButton
+                nodeId={id}
+                branch={branch}
+                label={t('workflows.node.appendBranch', {
+                  name: title,
+                  branch: t(`workflows.node.${branch}`),
+                })}
+                className="top-1/2 -right-10"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <Handle
+            type="source"
+            position={Position.Right}
+            className={handleClass}
+            style={{ top: HEADER_CENTER }}
+          />
+          <AppendButton
+            nodeId={id}
+            label={t('workflows.node.append', { name: title })}
+            className="top-[26px] -right-10"
+          />
+        </>
       )}
     </div>
   );

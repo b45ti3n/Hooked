@@ -140,7 +140,6 @@ function toText(value: unknown): string {
     case 'bigint':
       return String(value);
     default:
-      // Objects and arrays. The data of a run is JSON, so nothing else gets here.
       return JSON.stringify(value);
   }
 }

@@ -54,7 +54,7 @@
       "addCondition": "Condition",
       "addConditionLabel": "Ajouter une condition",
       "conditionLimit": "Un workflow a au plus une condition.",
-      "hint": "Glissez du point d'un nœud vers l'hameçon d'un autre pour les relier. Sélectionnez un nœud ou un lien et appuyez sur Suppr pour l'enlever.",
+      "hint": "Glissez du point à droite d'un nœud vers l'hameçon à gauche d'un autre pour les relier. Sélectionnez un nœud ou un lien et appuyez sur Suppr pour l'enlever.",
       "fixFirst_one": "Corrigez {{count}} problème avant d'enregistrer.",
       "fixFirst_other": "Corrigez {{count}} problèmes avant d'enregistrer.",
       "reload": "Charger la dernière version",
@@ -71,7 +71,9 @@
       "append": "Ajouter une réaction après {{name}}",
       "appendBranch": "Ajouter une réaction quand {{name}} est {{branch}}",
       "issues_one": "{{count}} problème",
-      "issues_other": "{{count}} problèmes"
+      "issues_other": "{{count}} problèmes",
+      "moreFields_one": "+{{count}} autre champ",
+      "moreFields_other": "+{{count}} autres champs"
     },
     "inspector": {
       "label": "Réglages du nœud",

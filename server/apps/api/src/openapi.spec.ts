@@ -18,7 +18,6 @@ describe('OpenAPI description', () => {
   let document: OpenAPIObject;
 
   beforeAll(async () => {
-    // Fixed values, whatever the root .env says: only the routes end up in the document.
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('DATABASE_URL', 'postgresql://openapi@localhost:1/unused_test');
     vi.stubEnv('JWT_SECRET', 'openapi-secret-of-at-least-32-characters');
@@ -36,7 +35,6 @@ describe('OpenAPI description', () => {
     vi.stubEnv('MAIL_FROM', 'AREA <no-reply@localhost>');
     vi.stubEnv('SMTP_URL', undefined);
 
-    // Imported now: ConfigModule.forRoot() reads the environment when AppModule loads.
     const { AppModule } = await import('./app.module.js');
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MailTransport)

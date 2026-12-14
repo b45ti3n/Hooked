@@ -1,4 +1,5 @@
 import { MAX_BAN_DELETE_HOURS, MAX_TIMEOUT_MINUTES } from '@app/connectors';
+import { DISCORD_ICON } from '../catalog.icons.js';
 import type {
   ActionDefinition,
   ReactionDefinition,
@@ -6,7 +7,7 @@ import type {
 } from '../catalog.types.js';
 
 /**
- * Discord, through the AREA bot (`libs/connectors/src/discord`). Ids are plain strings,
+ * Discord, through the Hooked bot (`libs/connectors/src/discord`). Ids are plain strings,
  * without a pattern, so a template (`{{ trigger.channelId }}`) fits; the connector refuses
  * any value that isn't a Discord id. The trigger params are never templated: those have
  * patterns.
@@ -593,7 +594,8 @@ export const DISCORD_SERVICE: ServiceDefinition = {
   id: 'discord',
   name: 'Discord',
   description:
-    'Watches and acts in your Discord servers through the AREA bot, added to a server when you connect.',
+    'Watches and acts in your Discord servers through the Hooked bot, added to a server when you connect.',
+  icon: DISCORD_ICON,
   auth: { type: 'oauth2', provider: 'discord' },
   actions,
   reactions,

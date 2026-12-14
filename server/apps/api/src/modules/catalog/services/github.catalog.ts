@@ -1,3 +1,4 @@
+import { GITHUB_ICON } from '../catalog.icons.js';
 import type {
   ActionDefinition,
   ReactionDefinition,
@@ -992,7 +993,8 @@ export const GITHUB_SERVICE: ServiceDefinition = {
   id: 'github',
   name: 'GitHub',
   description:
-    'Reacts to what happens in your repositories, and acts on GitHub in your name. Install the AREA GitHub App on the repositories to use.',
+    'Reacts to what happens in your repositories, and acts on GitHub in your name.',
+  icon: GITHUB_ICON,
   auth: { type: 'oauth2', provider: 'github' },
   actions,
   reactions,

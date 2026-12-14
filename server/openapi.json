@@ -1945,6 +1945,26 @@
           "description": {
             "type": "string"
           },
+          "icon": {
+            "type": "object",
+            "properties": {
+              "svg": {
+                "type": "string",
+                "description": "A standalone SVG document, to show as an image"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}$",
+                "description": "Colour of the tile behind the icon, #rrggbb"
+              }
+            },
+            "required": [
+              "svg",
+              "color"
+            ],
+            "additionalProperties": false,
+            "description": "The logo of the service"
+          },
           "auth": {
             "type": "object",
             "properties": {
@@ -1981,6 +2001,7 @@
           "id",
           "name",
           "description",
+          "icon",
           "auth",
           "actions",
           "reactions"

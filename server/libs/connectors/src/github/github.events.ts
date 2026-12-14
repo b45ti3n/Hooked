@@ -193,7 +193,6 @@ function map(name: string, body: Payload, context: DeliveryContext): Mapped {
     case 'push': {
       const ref = text(body.ref);
       const branch = branchOf(ref);
-      // A deleted branch has nothing pushed; a tag is `create`'s.
       if (branch === undefined || body.deleted === true) return undefined;
       const head = body.head_commit as
         | {
@@ -518,7 +517,6 @@ function map(name: string, body: Payload, context: DeliveryContext): Mapped {
     }
 
     case 'secret_scanning_alert': {
-      // The secret itself is never in the payload.
       const alert = body.alert as
         | {
             number?: number;

@@ -258,7 +258,7 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 
 1. Write `<service>/<service>.connector.ts` in `server/libs/connectors/src/`, one folder per service: a `Connector` whose `serviceId` and REAction ids match the catalogue.
 2. Add it to the list built in the `ConnectorRegistry` constructor (`connector.registry.ts`). A connector that needs an app secret is a factory (`createDiscordConnector({ botToken })`); the secret goes in `ConnectorSecrets` and `ConnectorsModule`.
-3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet.
+3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (an SVG and a colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes.
 4. For an OAuth service, set `auth` with its provider and scopes, and call `context.accessToken()` in the handlers. A new provider is added to `@app/oauth` (`OAuthProviders`).
 5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route).
 6. For a param that refers to something in the user's account (a channel, a folder), give it `x-options` (and `x-options-params` for the params it depends on) in the catalogue, and add the matching provider to the connector's `options`. The web builder then shows a list fed by `GET /services/{serviceId}/options/{optionsId}`: no frontend change, it reads all of this from the catalogue.

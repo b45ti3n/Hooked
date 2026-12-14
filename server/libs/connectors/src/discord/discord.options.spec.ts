@@ -69,6 +69,25 @@ describe('Discord options', () => {
     ).resolves.toEqual([{ value: '12', label: '🔊 Lounge' }]);
   });
 
+  it("shares one read of the owner's servers between choices asked at once", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url === `${API}/users/@me/guilds`
+        ? Response.json([{ id: '1', name: 'T', owner: true }])
+        : Response.json([{ id: '10', name: 'general', type: 0 }]),
+    );
+    const ownerReads = () =>
+      fetchMock.mock.calls.filter(([url]) => url === `${API}/users/@me/guilds`);
+
+    await Promise.all([
+      options.channels({ guildId: '1' }, context),
+      options.voice_channels({ guildId: '1' }, context),
+    ]);
+    expect(ownerReads()).toHaveLength(1);
+
+    await options.channels({ guildId: '1' }, context);
+    expect(ownerReads()).toHaveLength(2);
+  });
+
   it("refuses a missing server id, and another owner's server", async () => {
     await expect(options.channels({}, context)).rejects.toBeInstanceOf(
       OptionsQueryError,

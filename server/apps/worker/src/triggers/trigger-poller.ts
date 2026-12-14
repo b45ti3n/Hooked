@@ -53,7 +53,6 @@ export class TriggerPoller {
       try {
         queued += await this.poll(workflowId, now);
       } catch (error) {
-        // Tried again on the next round; nothing was recorded for this one.
         this.logger.warn(
           `Polling workflow ${workflowId} failed: ${String(error)}`,
         );

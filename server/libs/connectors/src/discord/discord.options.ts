@@ -76,7 +76,6 @@ export function discordOptions(
     /** Servers the owner manages and the bot is in: where a workflow can act. */
     guilds: async (_query, context: OwnerContext): Promise<Option[]> => {
       const bot = botAuth(botToken);
-      // The owner first: without a connection, the bot is never asked.
       const owner = await ownerGuilds(context);
       const withBot = await botGuildIds(bot, context.signal);
       return [...owner.values()]

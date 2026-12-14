@@ -81,7 +81,6 @@ describe('timer.schedule', () => {
   });
 
   it('skips the days that are not chosen', async () => {
-    // Saturday 2026-12-12.
     const result = await schedule(
       WEEKDAYS_8AM,
       checked('2026-12-12T06:59:55Z'),
@@ -91,7 +90,6 @@ describe('timer.schedule', () => {
   });
 
   it('fires only the latest occurrence after missed polls', async () => {
-    // Down from Friday evening to Tuesday 10:00 Paris: Monday's and Tuesday's are missed.
     const result = await schedule(
       WEEKDAYS_8AM,
       checked('2026-12-04T18:00:00Z'),
@@ -108,7 +106,6 @@ describe('timer.schedule', () => {
   });
 
   it('follows daylight saving time', async () => {
-    // Paris is UTC+2 in summer: 08:00 is 06:00 UTC.
     const result = await schedule(
       { days: ['monday'], time: '08:00', timezone: 'Europe/Paris' },
       checked('2026-07-06T05:59:00Z'),
@@ -121,7 +118,6 @@ describe('timer.schedule', () => {
   });
 
   it('reads the date in the time zone, not in UTC', async () => {
-    // Monday 00:30 in Tokyo is Sunday 15:30 UTC.
     const result = await schedule(
       { days: ['monday'], time: '00:30', timezone: 'Asia/Tokyo' },
       checked('2026-12-06T15:29:00Z'),

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 import {
   type OwnerContext,
@@ -28,17 +29,40 @@ export interface OwnerGuild {
   permissions: bigint;
 }
 
-/** The servers the owner of the token is in, by id. */
+/**
+ * Reads of `GET /users/@me/guilds` on their way, by token. Discord limits that route
+ * tightly per user, and opening a workflow asks for several choices at once (servers,
+ * channels, voice channels), each needing the owner's servers: calls made at the same
+ * time with the same token share one read. Nothing is kept once it is answered, so every
+ * later check still reads the owner's current permissions.
+ */
+const inFlight = new Map<string, Promise<Map<string, OwnerGuild>>>();
+
+/**
+ * The servers the owner of the token is in, by id. A call made while another with the
+ * same token is on its way shares that call's answer, and its signal.
+ */
 export async function ownerGuilds(
   context: OwnerContext,
 ): Promise<Map<string, OwnerGuild>> {
+  const token = await context.accessToken();
+  const key = createHash('sha256').update(token).digest('base64url');
+  const shared = inFlight.get(key);
+  if (shared) return shared;
+  const read = readOwnerGuilds(token, context.signal).finally(() => {
+    if (inFlight.get(key) === read) inFlight.delete(key);
+  });
+  inFlight.set(key, read);
+  return read;
+}
+
+async function readOwnerGuilds(
+  token: string,
+  signal: AbortSignal,
+): Promise<Map<string, OwnerGuild>> {
   const guilds = await discordFetch<
     { id: string; name: string; owner?: boolean; permissions?: string }[]
-  >(
-    '/users/@me/guilds',
-    { bearer: await context.accessToken() },
-    { signal: context.signal },
-  );
+  >('/users/@me/guilds', { bearer: token }, { signal });
   return new Map(
     guilds.map((guild) => [
       guild.id,

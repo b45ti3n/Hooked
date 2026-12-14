@@ -28,7 +28,6 @@ describe('toFieldErrors', () => {
   });
 
   it('counts characters, not UTF-16 units', async () => {
-    // 9 emojis are 18 UTF-16 units, but 9 characters: still too short.
     expect(
       await errorsOf(registerSchema, {
         email: 'ada@example.com',

@@ -107,7 +107,6 @@ export class DiscordGateway
 
   private async acquireLock(): Promise<boolean> {
     const client = new pg.Client({ connectionString: this.databaseUrl });
-    // Losing the lock's connection loses the lock: another worker may take over.
     client.on('error', (error) => {
       this.logger.warn(`Lost the Discord Gateway lock: ${String(error)}`);
       this.lock = undefined;
@@ -135,7 +134,6 @@ export class DiscordGateway
   private async releaseLock(): Promise<void> {
     const lock = this.lock;
     this.lock = undefined;
-    // Ending the connection releases the advisory lock.
     await lock?.end().catch(() => undefined);
   }
 
@@ -167,7 +165,6 @@ export class DiscordGateway
       );
     });
     manager.on(WebSocketShardEvents.Closed, (code, shardId) => {
-      // 4004: bad token; 4014: a privileged intent is not enabled in the portal.
       this.logger.warn(`Discord Gateway shard ${shardId} closed with ${code}`);
     });
     this.manager = manager;
@@ -183,7 +180,6 @@ export class DiscordGateway
   }
 
   private onDispatch(payload: GatewayDispatchPayload, shardId: number): void {
-    // The bot joins or leaves a server: its slash commands follow.
     if (payload.t === 'GUILD_CREATE') this.commands.addGuild(payload.d.id);
     if (payload.t === 'GUILD_DELETE' && !payload.d.unavailable) {
       this.commands.removeGuild(payload.d.id);

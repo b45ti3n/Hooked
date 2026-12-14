@@ -5,7 +5,6 @@ function codePointLength(value: string): number {
   let length = 0;
   for (let i = 0; i < value.length; i++) {
     const unit = value.charCodeAt(i);
-    // The high half of a surrogate pair: the low half belongs to the same code point.
     if (unit >= 0xd800 && unit <= 0xdbff && i + 1 < value.length) i++;
     length++;
   }

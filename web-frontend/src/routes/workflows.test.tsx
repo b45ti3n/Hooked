@@ -8,7 +8,7 @@ import {
   type ServiceDefinition,
   type ServicesApi,
 } from '../services';
-import { testCatalog } from '../test/fakeServicesApi';
+import { testCatalog, testIcon } from '../test/fakeServicesApi';
 import { renderApp } from '../test/renderApp';
 import { testSummary, testWorkflow } from '../test/fakeWorkflowsApi';
 import { WorkflowsError, type WorkflowsApi } from '../workflows';
@@ -97,6 +97,16 @@ describe('workflow builder', () => {
     );
   });
 
+  it("draws each node with its service's logo from the catalogue", async () => {
+    renderApp('/workflows/wf-1', { loggedIn: true });
+
+    const canvas = await screen.findByLabelText('Workflow canvas');
+    await within(canvas).findAllByText('Gmail');
+    const logo = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(testIcon('#f472b6').svg)}`;
+    const images = [...canvas.querySelectorAll('img')];
+    expect(images.map((img) => img.getAttribute('src'))).toEqual([logo, logo]);
+  });
+
   it('refuses to save an incomplete workflow and says what is missing', async () => {
     const { workflows } = renderApp('/workflows/new', { loggedIn: true });
 
@@ -121,7 +131,6 @@ describe('workflow builder', () => {
     );
     await choose('Service', 'Gmail');
     await choose('Trigger', 'New email');
-    // The trigger is still selected: the new reaction hangs from it.
     await userEvent.click(
       screen.getByRole('button', { name: 'Add a reaction' }),
     );
@@ -260,6 +269,7 @@ const chat: ServiceDefinition = {
   id: 'chat',
   name: 'Chat',
   description: 'A chat service.',
+  icon: testIcon('#34d399'),
   auth: { type: 'oauth2', provider: 'chat' },
   actions: [
     {
@@ -362,28 +372,23 @@ describe('choices from the account', () => {
 
     await pick('Server', 'My server');
     expect(field('Server')).toHaveValue('My server');
-    expect(chatOptions).toHaveBeenCalledWith(
-      'chat',
-      'guilds',
-      {},
-      expect.any(AbortSignal),
-    );
+    expect(chatOptions).toHaveBeenCalledWith('chat', 'guilds', {});
 
     await pick('Channel', '#general');
     expect(field('Channel')).toHaveValue('#general');
-    expect(chatOptions).toHaveBeenCalledWith(
-      'chat',
-      'channels',
-      { guildId: '111' },
-      expect.any(AbortSignal),
-    );
+    expect(chatOptions).toHaveBeenCalledWith('chat', 'channels', {
+      guildId: '111',
+    });
 
-    // Another server: the channel of the first one doesn't fit anymore.
     await pick('Server', 'Other server');
     expect(field('Channel')).toHaveValue('');
     await pick('Channel', '#random');
 
-    // A reaction can take a value of the trigger instead of a choice.
+    const canvas = screen.getByLabelText('Workflow canvas');
+    expect(within(canvas).getByText('Other server')).toBeInTheDocument();
+    expect(within(canvas).getByText('#random')).toBeInTheDocument();
+    expect(within(canvas).queryByText('444')).not.toBeInTheDocument();
+
     await userEvent.click(
       screen.getByRole('button', { name: 'Add a reaction' }),
     );
@@ -414,6 +419,64 @@ describe('choices from the account', () => {
     expect(definition.nodes[1]).toMatchObject({
       params: { guildId: '111', channelId: '{{ trigger.channelId }}' },
     });
+  });
+
+  it('asks the server once for the choices that several nodes show', async () => {
+    const node = {
+      service: 'chat',
+      params: { guildId: '111', channelId: '222' },
+    };
+    renderApp('/workflows/wf-1', {
+      loggedIn: true,
+      services: {
+        catalog: vi.fn<ServicesApi['catalog']>(async () => chatCatalog),
+        options: chatOptions,
+      },
+      workflows: {
+        get: vi.fn<WorkflowsApi['get']>(async () => ({
+          ...testWorkflow,
+          definition: {
+            nodes: [
+              {
+                id: 'trigger',
+                type: 'trigger',
+                action: 'new_message',
+                ...node,
+                ui: { x: 0, y: 0 },
+              },
+              {
+                id: 'node_1',
+                type: 'reaction',
+                reaction: 'post',
+                ...node,
+                ui: { x: 240, y: 0 },
+              },
+              {
+                id: 'node_2',
+                type: 'reaction',
+                reaction: 'post',
+                ...node,
+                ui: { x: 480, y: 0 },
+              },
+            ],
+            edges: [
+              { from: 'trigger', to: 'node_1' },
+              { from: 'node_1', to: 'node_2' },
+            ],
+          },
+        })),
+      },
+    });
+
+    const canvas = await screen.findByLabelText('Workflow canvas');
+    await waitFor(() =>
+      expect(within(canvas).getAllByText('#general')).toHaveLength(3),
+    );
+    expect(within(canvas).getAllByText('My server')).toHaveLength(3);
+    expect(chatOptions.mock.calls).toEqual([
+      ['chat', 'guilds', {}],
+      ['chat', 'channels', { guildId: '111' }],
+    ]);
   });
 
   it('asks to connect the service, and still takes a typed value', async () => {

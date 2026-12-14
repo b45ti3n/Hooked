@@ -390,7 +390,6 @@ describe('ServicesService', () => {
     });
 
     it('answers flow_expired for a flow of another service at the same provider', async () => {
-      // A second Google service (Drive…): its consent must not connect Gmail.
       const state = await start();
       stored[0].serviceId = 'google_drive';
 

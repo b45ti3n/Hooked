@@ -271,7 +271,6 @@ export const githubReactions: Record<string, ReactionHandler> = {
     const token = await context.accessToken();
     const filePath = `${repo.path}/contents/${encodeSegments(path)}`;
 
-    // The file's current blob, which GitHub needs to replace it.
     let sha: string | undefined;
     try {
       const existing = await githubFetch<
@@ -477,7 +476,6 @@ export const githubReactions: Record<string, ReactionHandler> = {
         'permission must be pull, triage, push, maintain or admin',
       );
     }
-    // 201 with the invitation; 204 when the user already has access.
     const invitation = await call<{ id: number; html_url: string } | undefined>(
       `${repo.path}/collaborators/${encodeURIComponent(username)}`,
       context,

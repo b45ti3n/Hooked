@@ -42,7 +42,6 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
-  // Each request sends an email: few per address, so nobody's inbox gets flooded.
   @RateLimited({ email: { limit: 3, ttl: hours(1) } })
   @ApiOperation({
     summary: 'Create an account and send the confirmation email',
@@ -104,7 +103,6 @@ export class AuthController {
     description:
       'Web: no body, the `area_refresh` cookie. Mobile: `{ "refreshToken": "…" }`. The answer is the one of `/auth/login`.',
   })
-  // Web clients send no body: the token is in the cookie.
   @ApiBody({ required: false })
   @ApiResponse({
     status: 200,

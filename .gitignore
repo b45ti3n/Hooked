@@ -13,6 +13,7 @@ node_modules/
 local.properties
 mobile-frontend/build
 area_inspo/
+.claude/
 
 # Environment files with secrets, anywhere but the examples
 .env.*

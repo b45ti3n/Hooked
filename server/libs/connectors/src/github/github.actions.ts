@@ -165,8 +165,6 @@ export const githubListeners: Record<string, ActionListener> = {
       sameIfSet(params, 'environment', data.environment),
   ),
 
-  // Alerts are not for every reader: Dependabot and code scanning need write access,
-  // secret scanning the admin, as on GitHub.
   dependabot_alert: listener(
     E.dependabotAlert,
     (params, data) => atLeast(params, data.severity),

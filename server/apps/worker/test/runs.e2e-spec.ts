@@ -203,7 +203,6 @@ describe('Runs (e2e)', () => {
       ['POST', `${DISCORD_API}/channels/${CHANNEL}/messages`],
       ['PATCH', `${DISCORD_API}/channels/${CHANNEL}/messages/555`],
     ]);
-    // Each Discord node checked, with the owner's token, that they manage the server.
     const ownerCalls = (fetchMock.mock.calls as [string, RequestInit][]).filter(
       ([url]) => url.endsWith('/users/@me/guilds'),
     );
@@ -537,7 +536,6 @@ describe('Runs (e2e)', () => {
       await reconnect(userId);
       release();
 
-      // Valid, for this one call: it is not stored over the newer consent.
       await expect(getting).resolves.toBe('refreshed-access');
       expect(await storedConnection()).toEqual({
         status: 'active',
@@ -577,7 +575,6 @@ describe('Runs (e2e)', () => {
 
       const shutdown = executor.beforeApplicationShutdown();
       const pending = await w.pendingRun(workflowId, FRIDAY);
-      // The scheduler's interval still fires: there is room for one more run.
       expect(await executor.claimAvailable()).toBe(0);
       release();
       await shutdown;

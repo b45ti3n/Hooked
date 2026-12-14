@@ -30,7 +30,6 @@ export class WebhooksController {
     description:
       'Signed by the service, not authenticated by a token. The events become runs, which the worker executes. A delivery received again starts nothing.',
   })
-  // Decorators apply bottom-up: the document lists Event, Delivery, then Signature.
   @ApiHeader({
     name: 'X-Hub-Signature-256',
     required: true,

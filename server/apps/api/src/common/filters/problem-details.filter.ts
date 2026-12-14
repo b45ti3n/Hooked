@@ -45,7 +45,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const response = http.getResponse<Response>();
-    // Set by pino-http from the X-Request-Id header, or a new UUID (see @app/shared).
     const traceId = http.getRequest<Request & { id: string }>().id;
     const body = this.toProblem(exception, traceId);
     response.status(body.status).type('application/problem+json').json(body);
@@ -64,7 +63,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       };
     }
 
-    // Body parser errors (malformed JSON, body too large) carry their HTTP status.
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
@@ -73,7 +71,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       return { status, ...clientError(status) };
     }
 
-    // The full error, with its stack, under the same id as the response.
     this.logger.error({ err: exception, traceId }, 'Unhandled error');
     return { status: 500, ...INTERNAL_ERROR, traceId };
   }

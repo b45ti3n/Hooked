@@ -23,7 +23,6 @@ import { WorkerService } from './worker.service.js';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ROOT_ENV_FILE,
-      // ${VAR} in a value is replaced by VAR: DATABASE_URL is built from POSTGRES_*.
       expandVariables: true,
       validate: validateEnv,
     }),
