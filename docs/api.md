@@ -26,7 +26,7 @@ The web client and the API are served from two origins: the web client at `WEB_U
 
 The web client calls the API with `credentials: 'include'`, so the API answers CORS requests from `WEB_URL` only, with `Access-Control-Allow-Credentials: true`; any other origin gets no `Access-Control-Allow-Origin` and the browser blocks the response. The two origins must stay on the same site (same registrable domain, the port doesn't count), otherwise the browser doesn't send the `SameSite=Strict` refresh cookie.
 
-The mobile client calls `<server address>/api/v1/...`, where the server address is set by the user. CORS doesn't apply to it.
+The mobile client calls `<server address>/api/v1/...`, where the server address is compiled into the app (`MOBILE_SERVER_URL` in `.env`). CORS doesn't apply to it.
 
 ### Format
 

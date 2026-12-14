@@ -17,11 +17,12 @@ import androidx.compose.material3.Icon
 import com.area.theme.HookedTheme
 
 @Composable
-fun PauseButton(isRunning: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun PauseButton(isRunning: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 40.dp, enabled: Boolean = true) {
     val iconColor = HookedTheme.colors.primaryContrast
 
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.size(size),
         shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(0.dp),
