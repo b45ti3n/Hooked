@@ -103,17 +103,19 @@ One Google Cloud project serves the whole team. To create it:
 1. In [Google Cloud Console](https://console.cloud.google.com), create a project and enable the **Gmail API** (the account needs two-step verification).
 2. In **Google Auth Platform**:
    - **Branding / Audience**: external app, in **Testing**; add every tester's Gmail address in **Test users**.
-   - **Data access**: `openid`, `.../auth/userinfo.email`, `.../auth/gmail.readonly`, `.../auth/gmail.send`.
-   - **Clients**: create a **Web application** client with the redirect URI `http://localhost:8080/api/v1/services/gmail/connection/callback`.
+   - **Data access**: `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`, `.../auth/gmail.readonly`, `.../auth/gmail.send`.
+   - **Clients**: create a **Web application** client with two redirect URIs: `http://localhost:8080/api/v1/services/gmail/connection/callback` (connecting Gmail) and `http://localhost:8080/api/v1/auth/oidc/google/callback` (signing in with Google).
 3. Fill the `.env` at the root of the repository:
 
 | Variable | Value |
 |---|---|
 | `TOKEN_ENCRYPTION_KEY` | `openssl rand -base64 32` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the client created in step 2. Share them privately, never in the repository |
-| `API_URL` | Public origin of the API, `http://localhost:${API_PORT}` in `.env.example` (`http://localhost:8080`). The redirect URI declared at Google must be `<API_URL>/api/v1/services/gmail/connection/callback` |
+| `API_URL` | Public origin of the API, `http://localhost:${API_PORT}` in `.env.example` (`http://localhost:8080`). The redirect URIs declared at Google must be `<API_URL>/api/v1/services/gmail/connection/callback` and `<API_URL>/api/v1/auth/oidc/google/callback` |
 
 Without these variables neither the API nor the worker starts: the worker needs them to decrypt and refresh the tokens.
+
+The same client serves "Sign in with Google" ([api.md, section 4](api.md#4-oidc-sign-in)): that flow asks for `openid email profile` only, gives AREA no access to Gmail, and stores no Google token. Its code is in `apps/api/src/modules/auth/oidc/`, apart from `libs/oauth`.
 
 In Testing mode, Google only lets the test users in, shows an "unverified app" warning, and expires refresh tokens after 7 days; the connection then becomes `needs_reauth`. Leaving Testing mode needs Google's verification, because the Gmail scopes are sensitive and restricted.
 

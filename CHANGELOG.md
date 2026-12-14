@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Execution history routes and workflow enable/disable endpoints ([#124](https://github.com/b45ti3n/Area/pull/124)).
 - OpenAPI generation covering the MVP endpoints, with an automated test; response schemas grouped under a `dto/` folder ([#125](https://github.com/b45ti3n/Area/pull/125)).
 - Discord OAuth service ([#136](https://github.com/b45ti3n/Area/pull/136)).
+- Sign in with Google (OpenID Connect): `/auth/providers`, `/auth/oidc/{provider}/authorize`, `/auth/oidc/{provider}/callback` and `/auth/oidc/exchange`, with the `login_codes` table.
 
 #### Web frontend
 - Services page: list catalogue services with the user's state, connect/disconnect OAuth 2.0 services, reconnect services in `needs_reauth`, add and remove services that need no account ([#117](https://github.com/b45ti3n/Area/pull/117)).
