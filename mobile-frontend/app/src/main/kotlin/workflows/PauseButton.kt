@@ -1,4 +1,4 @@
-package com.area.workflows
+package com.hooked.workflows
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -14,7 +14,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 
-import com.area.theme.HookedTheme
+import com.hooked.theme.HookedTheme
 
 @Composable
 fun PauseButton(isRunning: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 40.dp, enabled: Boolean = true) {

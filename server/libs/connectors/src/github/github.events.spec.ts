@@ -235,7 +235,7 @@ describe('toGitHubPushEvents', () => {
     none('issue_comment', { action: 'edited', issue, comment });
   });
 
-  it('starts nothing for what the AREA App did in a user’s name, so no loops', () => {
+  it('starts nothing for what the Hooked App did in a user’s name, so no loops', () => {
     const viaArea = { performed_via_github_app: { slug: 'area-app' } };
     none('issues', { action: 'opened', issue: { ...issue, ...viaArea } });
     none('issue_comment', {

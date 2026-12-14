@@ -17,7 +17,7 @@ export interface GitHubDelivery {
 }
 
 /**
- * Receives the events services push to AREA over HTTP. Only GitHub for now: the AREA
+ * Receives the events services push to Hooked over HTTP. Only GitHub for now: the Hooked
  * GitHub App sends the webhooks of every repository it is installed on to one URL.
  */
 @Injectable()

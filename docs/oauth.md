@@ -94,7 +94,7 @@ Storing a refreshed token and setting `needs_reauth` only happen if the connecti
 
 ## Disconnecting
 
-`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant, giving it both tokens: Google and Discord revoke the refresh token, or the access token when there is none (for Google, `POST https://oauth2.googleapis.com/revoke`); GitHub takes only an access token. Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since AREA no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
+`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant, giving it both tokens: Google and Discord revoke the refresh token, or the access token when there is none (for Google, `POST https://oauth2.googleapis.com/revoke`); GitHub takes only an access token. Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since Hooked no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
 
 ## Setting up Google
 
@@ -143,7 +143,7 @@ How it differs from Google:
 
 ## Setting up GitHub
 
-One **GitHub App** serves the whole team: users authorize it (their user access token) and install it on their repositories, and it sends the webhooks of those repositories to the API. No App private key is needed: AREA always acts as the user, never as the App.
+One **GitHub App** serves the whole team: users authorize it (their user access token) and install it on their repositories, and it sends the webhooks of those repositories to the API. No App private key is needed: Hooked always acts as the user, never as the App.
 
 1. In GitHub, **Settings → Developer settings → GitHub Apps → New GitHub App** (or an organization's).
 2. **Identifying and authorizing users**:
@@ -165,7 +165,7 @@ One **GitHub App** serves the whole team: users authorize it (their user access 
 | Workflows | Read and write | `create_or_update_file` on a file under `.github/workflows/` |
 | Starring (Account) | Read and write | `star_repo` |
 
-6. **Subscribe to events**: Push, Create, Delete, Pull request, Pull request review, Issues, Issue comment, Star, Fork, Discussion. An event left out never reaches AREA: its Action never fires.
+6. **Subscribe to events**: Push, Create, Delete, Pull request, Pull request review, Issues, Issue comment, Release, Workflow run, Star, Fork, Deployment status, Dependabot alert, Code scanning alert, Secret scanning alert, Discussion. An event left out never reaches Hooked: its Action never fires.
 7. **Where can this GitHub App be installed?**: **Any account**, so every user can install it.
 8. Create the App, then **Generate a new client secret**, and fill `.env`:
 

@@ -43,7 +43,8 @@ export async function githubFetch<T>(
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': API_VERSION,
-    'User-Agent': 'AREA',
+    // GitHub refuses requests without one.
+    'User-Agent': 'Hooked',
   };
   if (request.body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch(`${GITHUB_API}${path}`, {

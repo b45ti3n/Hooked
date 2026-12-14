@@ -5,8 +5,8 @@ import { githubOptions } from './github.options.js';
 import { githubReactions } from './github.reactions.js';
 
 /**
- * GitHub, through the AREA GitHub App. The user connects GitHub with OAuth (a user access
- * token of the App) and installs the App on the repositories AREA may use. The Actions are
+ * GitHub, through the Hooked GitHub App. The user connects GitHub with OAuth (a user access
+ * token of the App) and installs the App on the repositories Hooked may use. The Actions are
  * pushed: GitHub sends the webhooks of every installation to the API
  * (`POST /api/v1/webhooks/github`), never polled. The REActions act as the user.
  */

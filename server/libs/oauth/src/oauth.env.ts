@@ -22,7 +22,7 @@ export const oauthEnvShape = {
   DISCORD_CLIENT_SECRET: z.string().min(1),
   /** Token of the application's bot: the Discord Actions and REActions act as it. */
   DISCORD_BOT_TOKEN: z.string().min(1),
-  /** OAuth client of the AREA GitHub App (its Client ID), used to connect GitHub. */
+  /** OAuth client of the Hooked GitHub App (its Client ID), used to connect GitHub. */
   GITHUB_CLIENT_ID: z.string().min(1),
   /** A client secret of that App. */
   GITHUB_CLIENT_SECRET: z.string().min(1),

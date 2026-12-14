@@ -1799,8 +1799,8 @@
     }
   },
   "info": {
-    "title": "Area API",
-    "description": "HTTP API of AREA. The contract is docs/api.md; this description is generated from the code and committed as server/openapi.json.",
+    "title": "Hooked API",
+    "description": "HTTP API of Hooked. The contract is docs/api.md; this description is generated from the code and committed as server/openapi.json.",
     "version": "1.0",
     "contact": {}
   },

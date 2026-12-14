@@ -6,7 +6,7 @@ import type {
 } from '../catalog.types.js';
 
 /**
- * GitHub, through the AREA GitHub App (`libs/connectors/src/github`). The Actions are
+ * GitHub, through the Hooked GitHub App (`libs/connectors/src/github`). The Actions are
  * pushed by GitHub's webhooks, for the repositories the App is installed on. The REAction
  * params are plain strings, without a pattern, so a template (`{{ trigger.repo }}`) fits;
  * the connector refuses any value GitHub wouldn't take. The trigger params are never

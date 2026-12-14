@@ -266,7 +266,7 @@ export class ServicesService {
   }
 
   /**
-   * Best effort: the tokens are already deleted, so AREA can no longer act even when the
+   * Best effort: the tokens are already deleted, so Hooked can no longer act even when the
    * provider fails.
    */
   private async revoke(

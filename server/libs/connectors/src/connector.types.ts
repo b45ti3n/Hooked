@@ -129,9 +129,9 @@ export type Connector = {
   reactions: Record<string, ReactionHandler>;
 };
 
-/** Secrets of the AREA app itself (not of a user), read from the environment. */
+/** Secrets of the Hooked app itself (not of a user), read from the environment. */
 export interface ConnectorSecrets {
-  /** Token of the AREA Discord bot. Without it, Discord nodes fail. */
+  /** Token of the Hooked Discord bot. Without it, Discord nodes fail. */
   discordBotToken?: string;
 }
 

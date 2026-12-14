@@ -16,7 +16,7 @@ export interface GatewayContext {
   sessionId: string;
   /** Sequence number of the dispatch in the session. */
   seq: number;
-  /** The AREA bot's own user: its messages and reactions start nothing, so no loops. */
+  /** The Hooked bot's own user: its messages and reactions start nothing, so no loops. */
   botUserId: string;
   voice: VoiceStates;
 }

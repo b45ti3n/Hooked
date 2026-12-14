@@ -62,7 +62,7 @@ type Connector = {
 | Listener output | The trigger event, `key` and `payload` as for a poller, or `null` when the event doesn't pass the trigger's filters |
 | `push.canWatch` | Whether the workflow's owner may watch a scope, asked with their connection, with the `access` the listener asks for (`undefined` for the service's default). Without it, naming someone else's scope (a Discord server id, a GitHub repository) in a trigger would read its events. The dispatcher keeps the answer 5 minutes |
 | `options` | The choices of the catalogue's `x-options` params, read with the owner's connection: `GET /services/{serviceId}/options/{optionsId}` ([api.md, section 7](api.md#get-servicesserviceidoptionsoptionsid)). `query` holds the params named by `x-options-params`. Throws `OptionsQueryError` for a bad query (`422`), `PermissionDeniedError` when the owner lacks a permission (`403`) |
-| App secrets | Secrets of AREA itself, not of a user (the Discord bot token), come from the environment through `ConnectorsModule` (`CONNECTOR_SECRETS`) when the registry is built. A connector never reads `process.env` |
+| App secrets | Secrets of Hooked itself, not of a user (the Discord bot token), come from the environment through `ConnectorsModule` (`CONNECTOR_SECRETS`) when the registry is built. A connector never reads `process.env` |
 
 The catalogue and the connectors must agree: every Action and REAction of the catalogue has its code, and every poller, listener and handler has its catalogue entry; polled Actions have pollers and pushed ones listeners; every `x-options` has its options provider; a service has `auth` exactly when the catalogue says `oauth2`, with the same provider. `catalog-connectors.spec.ts` (in `server/apps/api/src/modules/catalog/`) fails when they don't.
 
@@ -105,8 +105,8 @@ sequenceDiagram
 | Service | Auth | Actions | REActions | File |
 |---|---|---|---|---|
 | Timer | None | `schedule`, `every_n_minutes` | | `timer/timer.connector.ts` |
-| Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the AREA bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
-| GitHub | The AREA GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `repo_starred`, `repo_forked`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_repo`, `star_repo`, `add_collaborator` | `github/` |
+| Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the Hooked bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
+| GitHub | The Hooked GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `release_published`, `workflow_run_completed`, `repo_starred`, `repo_forked`, `deployment_status`, `dependabot_alert`, `code_scanning_alert`, `secret_scanning_alert`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_release`, `dispatch_workflow`, `repository_dispatch`, `create_repo`, `create_gist`, `fork_repo`, `star_repo`, `add_collaborator` | `github/` |
 | Gmail | OAuth 2.0 with Google: `gmail.readonly`, `gmail.send` | | `send_email`, `reply_to_email` | `gmail/gmail.connector.ts` |
 
 ### Timer
@@ -123,7 +123,7 @@ Built in: no third party. The worker polls both Actions every 10 seconds (see [w
 
 ### Discord
 
-Acts as the **AREA bot**, a single Discord application shared by every user (`DISCORD_BOT_TOKEN`). The user connects Discord with OAuth (`POST /services/discord/connection/authorize`): the consent page also asks for `bot` and `applications.commands` with the bot's permissions, so it adds the bot to a server the user picks ([oauth.md](oauth.md#setting-up-discord)). Connecting again adds it to another server. The connection's own token (`guilds` scope) is used only to know which servers the owner manages.
+Acts as the **Hooked bot**, a single Discord application shared by every user (`DISCORD_BOT_TOKEN`). The user connects Discord with OAuth (`POST /services/discord/connection/authorize`): the consent page also asks for `bot` and `applications.commands` with the bot's permissions, so it adds the bot to a server the user picks ([oauth.md](oauth.md#setting-up-discord)). Connecting again adds it to another server. The connection's own token (`guilds` scope) is used only to know which servers the owner manages.
 
 The code is split by concern in `server/libs/connectors/src/discord/`:
 
@@ -173,7 +173,7 @@ The code is split by concern in `server/libs/connectors/src/discord/`:
 
 ### GitHub
 
-Through the **AREA GitHub App**, one App shared by every user. The user connects GitHub with OAuth (`POST /services/github/connection/authorize`), which gives AREA a user access token of the App, and installs the App on the repositories AREA may use ([oauth.md](oauth.md#setting-up-github)). Every Action and REAction acts as the user, and GitHub only lets it do what **both** the user and the App may do, in the repositories the App is installed on. Public repositories can still be read, starred and forked without it.
+Through the **Hooked GitHub App**, one App shared by every user. The user connects GitHub with OAuth (`POST /services/github/connection/authorize`), which gives Hooked a user access token of the App, and installs the App on the repositories Hooked may use ([oauth.md](oauth.md#setting-up-github)). Every Action and REAction acts as the user, and GitHub only lets it do what **both** the user and the App may do, in the repositories the App is installed on. Public repositories can still be read, starred and forked without it.
 
 The code is in `server/libs/connectors/src/github/`:
 
@@ -190,7 +190,7 @@ The code is in `server/libs/connectors/src/github/`:
 
 **Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). Seeing the repository is enough, as on GitHub: no GitHub Action asks for more (a listener's `access` could ask for `write` or `admin`).
 
-**No loops.** What AREA itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes and branches carry no such mark (see [Not covered yet](#not-covered-yet)).
+**No loops.** What Hooked itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes, branches and releases carry no such mark (see [Not covered yet](#not-covered-yet)).
 
 **Actions.** Every one takes `repo` (`owner/name`, `x-options: repos`), and every one outputs `repo`, `repoUrl` and `sender` (the login of who did it). An empty text filter matches anything, and text filters ignore case:
 
@@ -255,7 +255,7 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 
 ## Not covered yet
 
-- **GitHub loops through pushes and branches.** What AREA does in a user's name is marked on issues, pull requests and comments, never on commits or refs: a workflow that writes a file on `push` to the same branch starts itself again.
+- **GitHub loops through pushes, branches and releases.** What Hooked does in a user's name is marked on issues, pull requests and comments, never on commits, refs or releases: a workflow that writes a file on `push` to the same branch starts itself again.
 - **GitHub deliveries missed while the API was down.** GitHub doesn't retry; they can be redelivered from the App's settings (**Advanced**), or with `POST /app/hook/deliveries/{id}/attempts`.
 - **A user who revokes the App on GitHub.** The connection stays `active` until a call is refused; the `github_app_authorization` webhook could mark it `needs_reauth` at once.
 - **Gmail's `new_email` Action.** Gmail only has REActions: a Gmail trigger needs a poller on the account's history.

@@ -1,6 +1,6 @@
 import androidx.compose.runtime.Composable
-import com.area.R
-import com.area.theme.HookedTheme
+import com.hooked.R
+import com.hooked.theme.HookedTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.Image

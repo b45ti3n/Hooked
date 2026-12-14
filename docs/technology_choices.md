@@ -58,7 +58,7 @@ Spike reports: [PostgreSQL](../poc/database/postgreSQL/SPIKE_REPORT.md), [MongoD
 
 ### Decision
 
-**PostgreSQL**, accessed from NestJS with **Drizzle ORM** (typed queries, schema written in TypeScript) and **drizzle-kit** for versioned SQL migrations. PostgreSQL, because it is the only candidate that gives every guarantee AREA needs at the database level, without opt-in settings and without an extra service for the job queue. AREA data (users, services, workflows, events, jobs) is relational, so MongoDB's document model brings little. SQLite stays an option for quick local experiments, not for the main store.
+**PostgreSQL**, accessed from NestJS with **Drizzle ORM** (typed queries, schema written in TypeScript) and **drizzle-kit** for versioned SQL migrations. PostgreSQL, because it is the only candidate that gives every guarantee Hooked needs at the database level, without opt-in settings and without an extra service for the job queue. Hooked data (users, services, workflows, events, jobs) is relational, so MongoDB's document model brings little. SQLite stays an option for quick local experiments, not for the main store.
 
 ## 4. Back-end: Node.js + NestJS
 

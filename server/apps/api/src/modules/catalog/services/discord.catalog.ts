@@ -593,9 +593,9 @@ const reactions: ReactionDefinition[] = [
 export const DISCORD_SERVICE: ServiceDefinition = {
   id: 'discord',
   name: 'Discord',
+  icon: DISCORD_ICON,
   description:
     'Watches and acts in your Discord servers through the Hooked bot, added to a server when you connect.',
-  icon: DISCORD_ICON,
   auth: { type: 'oauth2', provider: 'discord' },
   actions,
   reactions,

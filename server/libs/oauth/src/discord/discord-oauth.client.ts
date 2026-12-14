@@ -13,7 +13,7 @@ import { DISCORD_OAUTH } from './discord.oauth.js';
 
 /**
  * Server-to-server calls to Discord's OAuth2 endpoints. Touches no database. Connecting
- * also adds the AREA bot to a server the user picks on the consent page.
+ * also adds the Hooked bot to a server the user picks on the consent page.
  */
 @Injectable()
 export class DiscordOAuthClient implements OAuthProvider {

@@ -1,4 +1,4 @@
-package com.area
+package com.hooked
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

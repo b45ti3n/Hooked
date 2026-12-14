@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.area"
+    namespace = "com.hooked"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.area"
+        applicationId = "com.hooked"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

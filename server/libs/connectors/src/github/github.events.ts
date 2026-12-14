@@ -4,7 +4,7 @@ import type { PushEvent } from '../connector.types.js';
  * Turns GitHub's webhook deliveries into flat `PushEvent`s, scoped by repository. Each
  * event's `data` holds the outputs of the Actions that listen to it.
  *
- * GitHub sends the events of every repository the AREA GitHub App is installed on to one
+ * GitHub sends the events of every repository the Hooked GitHub App is installed on to one
  * URL (`POST /api/v1/webhooks/github`). The key is the delivery's id (`X-GitHub-Delivery`),
  * which a redelivery keeps: `hook_events` drops a delivery received twice.
  */
@@ -14,7 +14,7 @@ export interface DeliveryContext {
   /** `X-GitHub-Delivery`: unique per delivery, the same when GitHub delivers it again. */
   deliveryId: string;
   /**
-   * The AREA App's slug. What AREA itself did in a user's name (an issue, a comment…)
+   * The Hooked App's slug. What Hooked itself did in a user's name (an issue, a comment…)
    * starts nothing, so a workflow can't start itself in a loop.
    */
   appSlug?: string;

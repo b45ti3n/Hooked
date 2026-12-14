@@ -10,7 +10,7 @@ export { optionalText, requiredText, toInteger } from '../params.js';
 
 export const DISCORD_API = 'https://discord.com/api/v10';
 
-/** Who a request acts as: the AREA bot, or the workflow owner with their OAuth token. */
+/** Who a request acts as: the Hooked bot, or the workflow owner with their OAuth token. */
 export type DiscordAuth = { bot: string } | { bearer: string };
 
 export interface DiscordRequest {

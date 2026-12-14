@@ -1,147 +1,83 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Hooked server
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+The application server of Hooked: a NestJS monorepo in TypeScript with two applications, the **API** and the **worker**, that share PostgreSQL and a set of libraries.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+How the pieces fit together is in [docs/architecture.md](../docs/architecture.md). The root [README](../README.md) explains how to run the whole stack.
 
-## Description
+## Layout
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Folder | What |
+|---|---|
+| `apps/api/` | HTTP API on `API_PORT` (8080): auth, catalogue, services, workflows, runs, GitHub webhooks, health |
+| `apps/worker/` | Background process on `WORKER_PORT` (8082): trigger polling, Discord Gateway, run execution, hourly cleanup |
+| `libs/connectors/` | One connector per service (Timer, Discord, GitHub, Gmail): its Actions and REActions |
+| `libs/database/` | Drizzle schema of the PostgreSQL database |
+| `libs/engine/` | Workflow executor and condition evaluator, with no database or HTTP dependency |
+| `libs/events/` | Dispatches pushed events (Discord, GitHub) and queues their runs |
+| `libs/oauth/` | OAuth 2.0 providers (Google, Discord, GitHub), token encryption and refresh |
+| `libs/templating/` | `{{ node.key }}` templates that pass values between nodes |
+| `libs/shared/` | Environment loading and logging |
+| `drizzle/` | Generated SQL migrations |
+| `openapi.json` | OpenAPI description generated from the code |
 
-## Project setup
+## Setup
+
+Requires Node.js 24 (see `.nvmrc`) and pnpm (`corepack enable`).
 
 ```bash
-$ pnpm install
+cp ../.env.example ../.env             # if not done yet: fill in the secrets it lists
+docker compose up -d postgres mailpit  # from the repository root
+pnpm install
+pnpm db:migrate
 ```
+
+The server reads the repository's root `.env`, which Docker Compose and the web client share. Both apps validate it at start-up and refuse to start when a required variable is missing. Every variable is described in [`.env.example`](../.env.example).
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm dev:api` | Start the API with hot reload |
+| `pnpm dev:worker` | Start the worker with hot reload |
+| `pnpm build` | Build both apps into `dist/` |
+| `pnpm start:api` · `pnpm start:worker` | Run a built app |
+| `pnpm lint` | Lint with oxlint (type-aware) |
+| `pnpm typecheck` | Type-check with `tsc` |
+| `pnpm format` | Format with Prettier |
+| `pnpm test` | Unit tests (Vitest) |
+| `pnpm test:cov` | Unit tests with coverage |
+| `pnpm test:e2e` | End-to-end tests against the database in `TEST_DATABASE_URL` |
+| `pnpm db:migrate` | Apply the migrations |
+| `pnpm db:generate` | Write a migration after a change in `libs/database/src/schema/` |
+| `pnpm openapi:generate` | Rewrite `openapi.json` from the code |
 
 ## Database
 
-The `@app/database` library (`libs/database/`) holds the Drizzle schema of the PostgreSQL database. Migrations are generated in `drizzle/`. The full setup is in the [root README](../README.md#database) and the tables are described in [docs/data-model.md](../docs/data-model.md).
+The schema is written in TypeScript in `libs/database/src/schema/`, and drizzle-kit turns each change into a SQL migration in `drizzle/`. Commit both. The tables and how to change them are described in [docs/data-model.md](../docs/data-model.md).
+
+## Tests
+
+Unit tests sit beside the code as `*.spec.ts`. The end-to-end tests are in `apps/api/test/` and `apps/worker/test/`. They run against a real PostgreSQL database, which they empty and migrate themselves. Create that database once:
 
 ```bash
-# the environment comes from the root .env: copy it from the root .env.example
-$ cp ../.env.example ../.env
-
-# apply the migrations to the database
-$ pnpm db:migrate
-
-# after a change in libs/database/src/schema/, write a new migration
-$ pnpm db:generate
+docker compose exec postgres createdb -U hooked hooked_test   # from the repository root
 ```
 
-## Compile and run the project
+Connectors never call the real services in tests: `fetch` is mocked.
 
-```bash
-# development
-$ pnpm run start
+## API contract
 
-# watch mode
-$ pnpm run start:dev
+The API is documented with OpenAPI: Swagger UI at `/api/docs`, JSON at `/api/docs-json`. The description is committed as `openapi.json`:
 
-# production mode
-$ pnpm run start:prod
-```
+- `apps/api/src/openapi.spec.ts` fails when `openapi.json` is stale. Run `pnpm openapi:generate` after changing a route.
+- The contract e2e tests check the responses against it.
 
-## Run tests
+Every route, with its errors, is described in [docs/api.md](../docs/api.md).
 
-```bash
-# unit tests
-$ pnpm run test
+## Docker
 
-# e2e tests
-$ pnpm run test:e2e
+The `Dockerfile` has one target per image: `api`, `worker` and `migrate`, which applies the migrations and exits. The root `docker-compose.yml` builds them locally, and the CD workflow builds them for production ([docs/deployment.md](../docs/deployment.md)).
 
-# test coverage
-$ pnpm run test:cov
-```
+## Adding a service
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ pnpm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Follow [Adding a connector](../docs/connectors.md#adding-a-connector).

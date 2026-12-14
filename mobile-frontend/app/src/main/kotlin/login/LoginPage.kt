@@ -1,4 +1,4 @@
-package com.area.login
+package com.hooked.login
 
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult

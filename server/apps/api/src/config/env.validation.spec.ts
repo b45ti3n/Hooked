@@ -5,7 +5,7 @@ const valid = {
   JWT_SECRET: 'x'.repeat(32),
   TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   WEB_URL: 'http://localhost:8081/',
-  MAIL_FROM: 'AREA <no-reply@localhost>',
+  MAIL_FROM: 'Hooked <no-reply@localhost>',
   GOOGLE_CLIENT_ID: 'client-id',
   GOOGLE_CLIENT_SECRET: 'client-secret',
   DISCORD_CLIENT_ID: 'discord-client-id',

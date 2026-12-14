@@ -32,7 +32,7 @@ describe('OpenAPI description', () => {
     vi.stubEnv('GITHUB_APP_SLUG', 'openapi-area');
     vi.stubEnv('GITHUB_WEBHOOK_SECRET', 'openapi-github-webhook-secret');
     vi.stubEnv('WEB_URL', 'http://localhost:8081');
-    vi.stubEnv('MAIL_FROM', 'AREA <no-reply@localhost>');
+    vi.stubEnv('MAIL_FROM', 'Hooked <no-reply@localhost>');
     vi.stubEnv('SMTP_URL', undefined);
 
     const { AppModule } = await import('./app.module.js');
