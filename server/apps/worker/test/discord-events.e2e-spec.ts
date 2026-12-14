@@ -290,7 +290,6 @@ describe('Discord events (e2e)', () => {
         command: 'deploy',
         description: 'Deploys the app',
       });
-      // In another user's server: not declared.
       await workflow(
         'slash_command',
         { command: 'spy' },

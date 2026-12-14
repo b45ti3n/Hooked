@@ -4,20 +4,23 @@ import {
   TIMEZONES,
   WEEKDAYS,
 } from '@app/connectors';
+import { GMAIL_ICON, TIMER_ICON } from './catalog.icons.js';
 import type { Catalog } from './catalog.types.js';
 import { DISCORD_SERVICE } from './services/discord.catalog.js';
+import { GITHUB_SERVICE } from './services/github.catalog.js';
 
 /**
  * Only what the server can run: every Action and REAction here has its code in
  * `libs/connectors`, and `catalog-connectors.spec.ts` fails when the two disagree.
  */
 export const CATALOG: Catalog = {
-  version: '1.0.0',
+  version: '1.1.0',
   services: [
     {
       id: 'timer',
       name: 'Timer',
       description: 'Starts a workflow at set times.',
+      icon: TIMER_ICON,
       auth: { type: 'none' },
       actions: [
         {
@@ -105,10 +108,12 @@ export const CATALOG: Catalog = {
       reactions: [],
     },
     DISCORD_SERVICE,
+    GITHUB_SERVICE,
     {
       id: 'gmail',
       name: 'Gmail',
       description: 'Sends emails from your Google account.',
+      icon: GMAIL_ICON,
       auth: { type: 'oauth2', provider: 'google' },
       actions: [],
       reactions: [

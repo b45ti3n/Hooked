@@ -9,7 +9,6 @@ import { createOpenApiDocument } from './openapi.js';
 import type { Env } from './config/env.validation.js';
 
 async function bootstrap() {
-  // Logs written before the logger is ready are kept, then go through pino.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
@@ -18,7 +17,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService<Env, true>);
-  // One proxy hop: the client's IP is the last address the proxy added.
   if (config.get('TRUST_PROXY', { infer: true })) app.set('trust proxy', 1);
 
   SwaggerModule.setup('api/docs', app, () => createOpenApiDocument(app), {

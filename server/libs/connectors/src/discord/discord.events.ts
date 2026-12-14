@@ -16,7 +16,7 @@ export interface GatewayContext {
   sessionId: string;
   /** Sequence number of the dispatch in the session. */
   seq: number;
-  /** The AREA bot's own user: its messages and reactions start nothing, so no loops. */
+  /** The Hooked bot's own user: its messages and reactions start nothing, so no loops. */
   botUserId: string;
   voice: VoiceStates;
 }
@@ -111,7 +111,6 @@ export function toPushEvents(
           },
         ];
       }
-      // Discord also sends an update when a link preview is added: not an edit.
       if (!message.edited_timestamp) return [];
       return [
         {
@@ -217,7 +216,6 @@ export function toPushEvents(
         state.user_id,
         state.channel_id,
       );
-      // Muting, deafening, streaming: same channel, nothing to start.
       if (previous === state.channel_id) return [];
       if (state.user_id === context.botUserId) return [];
       const base = {

@@ -17,13 +17,13 @@ import { UsersModule } from './modules/users/users.module.js';
 import { RunsModule } from './modules/runs/runs.module.js';
 import { WorkflowsModule } from './modules/workflows/workflows.module.js';
 import { ServicesModule } from './services/services.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ROOT_ENV_FILE,
-      // ${VAR} in a value is replaced by VAR: DATABASE_URL is built from POSTGRES_*.
       expandVariables: true,
       validate: validateEnv,
     }),
@@ -38,7 +38,6 @@ import { ServicesModule } from './services/services.module.js';
         url: config.get('DATABASE_URL', { infer: true }),
       }),
     }),
-    // Only on the routes marked @RateLimited(): RateLimitGuard isn't global.
     ThrottlerModule.forRoot({ throttlers: RATE_LIMITS, setHeaders: false }),
     AppMailModule,
     AuthModule,
@@ -48,6 +47,7 @@ import { ServicesModule } from './services/services.module.js';
     WorkflowsModule,
     RunsModule,
     ServicesModule,
+    WebhooksModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: SchemaValidationPipe },

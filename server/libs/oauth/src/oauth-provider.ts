@@ -7,6 +7,12 @@ export interface OAuthTokens {
   scopes: string[];
 }
 
+/** The tokens of a stored connection, as given to `revoke`. */
+export interface StoredTokens {
+  accessToken: string;
+  refreshToken?: string;
+}
+
 /** What the consent page needs. */
 export interface AuthorizationRequest {
   redirectUri: string;
@@ -45,6 +51,15 @@ export interface OAuthProvider {
   refresh(refreshToken: string): Promise<OAuthTokens>;
   /** Something to show which account is connected, like its email. */
   fetchAccountLabel(accessToken: string): Promise<string>;
-  /** Tells the provider to forget the grant. Throws `OAuthProviderError` when it refuses. */
-  revoke(token: string): Promise<void>;
+  /**
+   * Tells the provider to forget the grant, with the connection's tokens: each provider
+   * uses the one it takes. Throws `OAuthProviderError` when it refuses.
+   */
+  revoke(tokens: StoredTokens): Promise<void>;
+  /**
+   * Where to send the user after connecting, to finish the setup at the provider
+   * (installing the GitHub App on repositories), or `undefined` when nothing is left.
+   * Only for the web client: a mobile client waits for its own redirect.
+   */
+  setupUrl?(accessToken: string): Promise<string | undefined>;
 }

@@ -11,6 +11,10 @@ export function testConfig(): ConfigService<Env, true> {
     DISCORD_CLIENT_ID: 'discord-client-id',
     DISCORD_CLIENT_SECRET: 'discord-client-secret',
     DISCORD_BOT_TOKEN: 'discord-bot-token',
+    GITHUB_CLIENT_ID: 'github-client-id',
+    GITHUB_CLIENT_SECRET: 'github-client-secret',
+    GITHUB_APP_SLUG: 'area-test',
+    GITHUB_WEBHOOK_SECRET: 'github-webhook-secret',
     API_URL: 'http://api.test',
     WEB_URL: 'http://web.test',
   };

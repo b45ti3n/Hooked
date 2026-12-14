@@ -88,7 +88,7 @@ export class WorkflowsRepository {
     return new Map(rows.map(({ workflowId, ...run }) => [workflowId, run]));
   }
 
-  /** Services the user has connected and AREA can use right now. */
+  /** Services the user has connected and Hooked can use right now. */
   async usableServices(userId: string): Promise<Set<string>> {
     const rows = await this.db
       .select({ serviceId: connections.serviceId })
@@ -233,7 +233,6 @@ function sameTrigger(
     previous !== undefined &&
     previous.serviceId === next.serviceId &&
     previous.actionId === next.actionId &&
-    // jsonb doesn't keep the order of keys: compare the values.
     isDeepStrictEqual(previous.params, next.params)
   );
 }

@@ -8,7 +8,6 @@ import { expand } from 'dotenv-expand';
  * empty it.
  */
 export function loadTestEnv(): string {
-  // ${VAR} expanded as the server does. A missing file is fine (CI).
   expand(config({ path: ROOT_ENV_FILE, quiet: true }));
 
   const url = process.env.TEST_DATABASE_URL;
@@ -28,13 +27,16 @@ export function loadTestEnv(): string {
   process.env.JWT_SECRET ??= 'e2e-secret-of-at-least-32-characters';
   process.env.TOKEN_ENCRYPTION_KEY ??= Buffer.alloc(32, 1).toString('base64');
   process.env.WEB_URL ??= 'http://localhost:8081';
-  process.env.MAIL_FROM ??= 'AREA <no-reply@localhost>';
+  process.env.MAIL_FROM ??= 'Hooked <no-reply@localhost>';
   process.env.GOOGLE_CLIENT_ID ??= 'test-google-client-id';
   process.env.GOOGLE_CLIENT_SECRET ??= 'test-google-client-secret';
   process.env.DISCORD_CLIENT_ID ??= 'test-discord-client-id';
   process.env.DISCORD_CLIENT_SECRET ??= 'test-discord-client-secret';
   process.env.DISCORD_BOT_TOKEN ??= 'test-discord-bot-token';
-  // The worker must not connect to Discord in tests.
+  process.env.GITHUB_CLIENT_ID ??= 'test-github-client-id';
+  process.env.GITHUB_CLIENT_SECRET ??= 'test-github-client-secret';
+  process.env.GITHUB_APP_SLUG ??= 'area-test';
+  process.env.GITHUB_WEBHOOK_SECRET ??= 'test-github-webhook-secret';
   process.env.DISCORD_GATEWAY_ENABLED = 'false';
   return url;
 }

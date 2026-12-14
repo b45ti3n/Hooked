@@ -9,12 +9,12 @@ import {
   workflows,
   workflowTriggers,
 } from '@app/database';
+import { EventDispatcher } from '@app/events';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import { and, eq } from 'drizzle-orm';
 import type { WorkerEnv } from '../config/env.js';
-import { EventDispatcher } from '../triggers/event-dispatcher.js';
 
 export const COMMAND_SYNC_INTERVAL_MS = 60_000;
 const DISCORD_TIMEOUT_MS = 10_000;
@@ -105,7 +105,6 @@ export class DiscordCommandSync {
         );
         this.declared.set(guildId, fingerprint);
       } catch (error) {
-        // Tried again on the next round.
         this.logger.warn(
           `Declaring the slash commands of server ${guildId} failed: ${String(error)}`,
         );
@@ -138,7 +137,6 @@ export class DiscordCommandSync {
       if (typeof command !== 'string') continue;
       const name = command.trim().toLowerCase();
       if (!SLASH_COMMAND_NAME.test(name)) continue;
-      // Only in a server the owner manages: no adding commands to someone else's.
       if (!(await this.dispatcher.canWatch(row.userId, 'discord', guildId))) {
         continue;
       }

@@ -1,7 +1,7 @@
 # Project management
 
-How the team organizes the AREA project: method, tools, conventions and rituals.
-This document is the reference for the "project management method and tools" deliverable of Milestone 1.
+How the team organizes the Hooked project: method, tools, conventions and rituals.
+This document is the reference for the team's method and tools.
 
 ## 1. Method in one page
 
@@ -9,7 +9,7 @@ This document is the reference for the "project management method and tools" del
 |---|---|
 | Method | Scrum, adapted to a student team |
 | Sprint length | 1 week (the MVP is due 4 weeks after the start, so shorter sprints give more feedback) |
-| Single source of truth | The GitHub Project "Area" and the issues of the mirror repository |
+| Single source of truth | The team's GitHub Project and the issues of the `b45ti3n/Hooked` repository |
 | Hierarchy | Epic, then Story, then Task (3 levels maximum) |
 | Deadlines | 3 Milestones: Plan, MVP, Final |
 | Estimation | Estimate field: 1, 2, 3, 5, 8 (above 8, we split the issue) |
@@ -23,14 +23,14 @@ This document is the reference for the "project management method and tools" del
 
 | Repository | Role |
 |---|---|
-| Mirror repository Bastien/Area | Where the team works: code, branches, pull requests, issues, labels, milestones and the Project |
-| Official Epitech repository `G-YEP-500-PAR-5-1-area-19` | Receives the code automatically from the mirror (synchronization) |
+| Main repository [`b45ti3n/Hooked`](https://github.com/b45ti3n/Hooked) | Where the team works: code, branches, pull requests, issues, labels, milestones and the Project |
+| Mirror repository | Receives `main` and `dev` automatically once CI passes on them (`.github/workflows/mirror.yml`) |
 
 Rules linked to the synchronization:
 
-- Issues, labels, milestones and the Project exist **only in the mirror repository**.
-- Branch protection is enabled **only on the mirror**. On the official repository it could block the automatic push.
-- The synchronization workflow in `.github/workflows/` is never modified without telling the whole team.
+- Issues, labels, milestones and the Project exist **only in the main repository**.
+- Branch protection is enabled **only on the main repository**. On the mirror it would block the automatic push.
+- The synchronization workflow (`.github/workflows/mirror.yml`) is never modified without telling the whole team.
 
 ## 3. Roles
 
@@ -237,7 +237,7 @@ Rules: lowercase, words separated by hyphens, no accents, 5 words at most after 
 
 - Use the pull request template and write `Closes #number`.
 - One reviewer minimum, who is not the author.
-- `main` of the mirror repository is protected: no direct push, pull request and approval required.
+- `main` is protected: no direct push, pull request and approval required.
 
 ## 11. Milestone 1 deliverables and where to find them
 

@@ -7,6 +7,7 @@ import {
   workflows,
 } from '@app/database';
 import type { NodeResult, RunResult } from '@app/engine';
+import { enqueueRun } from '@app/events';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, lt, sql } from 'drizzle-orm';
 
@@ -25,22 +26,19 @@ export const STALE_RUN_MESSAGE = 'Worker stopped during the run';
  * The job queue of the worker is the `runs` table: a `pending` run is a job. Enqueuing is
  * an insert, so it can share a transaction with what caused it (a trigger's event).
  * Claiming takes the oldest pending run with `FOR UPDATE SKIP LOCKED`, so two workers
- * never take the same one. Could be replaced by another queue behind the same methods.
+ * never take the same one. Could be replaced by another queue behind the same methods
+ * (and `enqueueRun` of `@app/events`, which the services that push events use).
  */
 @Injectable()
 export class RunQueue {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async enqueue(
+  enqueue(
     workflowId: string,
     triggerPayload: Record<string, unknown>,
     tx: Database | Transaction = this.db,
   ): Promise<string> {
-    const [run] = await tx
-      .insert(runs)
-      .values({ workflowId, triggerPayload })
-      .returning({ id: runs.id });
-    return run.id;
+    return enqueueRun(tx, workflowId, triggerPayload);
   }
 
   /** The oldest pending run, now `running`, or `undefined` when none is waiting. */

@@ -87,7 +87,6 @@ describe('toPushEvents', () => {
       key: 'edit:500:2026-12-07T08:05:00.000Z',
       data: { editedAt: '2026-12-07T08:05:00.000Z', content: 'Deploy done' },
     });
-    // A link preview being added sends an update too.
     expect(
       events('MESSAGE_UPDATE', { ...message, edited_timestamp: null }),
     ).toEqual([]);
@@ -212,7 +211,6 @@ describe('toPushEvents', () => {
       key: 'interaction:901',
       data: { buttonId: 'approve', messageId: '500' },
     });
-    // The interaction's token is a credential: it never goes into a run.
     expect(JSON.stringify(click)).not.toContain('secret');
   });
 

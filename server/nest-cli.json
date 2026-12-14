@@ -46,6 +46,15 @@
         "tsConfigPath": "libs/engine/tsconfig.lib.json"
       }
     },
+    "events": {
+      "type": "library",
+      "root": "libs/events",
+      "entryFile": "index",
+      "sourceRoot": "libs/events/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/events/tsconfig.lib.json"
+      }
+    },
     "oauth": {
       "type": "library",
       "root": "libs/oauth",

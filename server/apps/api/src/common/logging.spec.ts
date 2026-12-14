@@ -117,7 +117,6 @@ describe('Logging', () => {
   });
 
   it('redacts secret fields in logged objects', () => {
-    // Nest's logger takes the object as the message and the second argument as context.
     app
       .get(Logger)
       .log({ user: { password: 'p', refreshToken: 'r' } }, 'Users');

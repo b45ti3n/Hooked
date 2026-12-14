@@ -116,16 +116,13 @@ export class ServicesService {
     }
     const { provider, scopes } = service;
 
-    // 1. Two random secrets: the state (our ticket) and the PKCE code verifier.
     const state = generateToken();
     const codeVerifier = generateToken();
 
-    // 2. What the provider receives instead of the verifier: its SHA-256, in base64url.
     const codeChallenge = createHash('sha256')
       .update(codeVerifier)
       .digest('base64url');
 
-    // 3. Remember who is connecting what, until the provider sends the user back.
     await this.flows.create({
       stateHash: hashToken(state),
       purpose: 'connect',
@@ -137,7 +134,6 @@ export class ServicesService {
       expiresAt: new Date(Date.now() + FLOW_TTL_MS),
     });
 
-    // 4. The consent page, asking for what the service needs. The client opens it.
     return provider.authorizationUrl({
       redirectUri: this.redirectUri(serviceId),
       scopes: [...provider.identityScopes, ...scopes],
@@ -155,20 +151,18 @@ export class ServicesService {
   async callback(serviceId: string, query: CallbackQuery): Promise<string> {
     let client: OAuthClient = 'web';
     try {
-      // 1. Find the flow by its state, and delete it: a state works only once.
       const flow = query.state
         ? await this.flows.consume(hashToken(query.state))
         : undefined;
       if (flow?.client === 'mobile') client = 'mobile';
 
-      const error = await this.connect(serviceId, query, flow);
-      return this.clientRedirect(
-        client,
-        serviceId,
-        error ? { error } : { status: 'connected' },
-      );
+      const result = await this.connect(serviceId, query, flow);
+      if ('error' in result) {
+        return this.clientRedirect(client, serviceId, { error: result.error });
+      }
+      if (client === 'web' && result.setupUrl) return result.setupUrl;
+      return this.clientRedirect(client, serviceId, { status: 'connected' });
     } catch (error) {
-      // A bug or the database: the details go to the log, never to the redirect.
       this.logger.error(
         `Connecting ${serviceId} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
       );
@@ -178,14 +172,15 @@ export class ServicesService {
     }
   }
 
-  /** Steps 2 to 7 of the callback. Returns the error to send back, if any. */
+  /**
+   * Steps 2 to 7 of the callback. Returns the error to send back, or where the web client
+   * should finish the setup at the provider, if anywhere.
+   */
   private async connect(
     serviceId: string,
     query: CallbackQuery,
     flow: OAuthFlow | undefined,
-  ): Promise<CallbackError | undefined> {
-    // 2. The flow must have been started for this service, at its provider, and still be
-    //    valid: a flow of another service must not connect this one with its consent.
+  ): Promise<{ error: CallbackError } | { setupUrl?: string }> {
     const service = this.oauthServiceOf(serviceId);
     if (
       !flow ||
@@ -197,15 +192,13 @@ export class ServicesService {
       !flow.codeVerifierEnc ||
       flow.expiresAt.getTime() < Date.now()
     ) {
-      return 'flow_expired';
+      return { error: 'flow_expired' };
     }
     const { provider, scopes } = service;
 
-    // 3. The user refused on the provider's page.
-    if (query.error || !query.code) return 'access_denied';
+    if (query.error || !query.code) return { error: 'access_denied' };
 
     try {
-      // 4. Trade the code and the PKCE verifier for tokens, server to server.
       const codeVerifier = decrypt(flow.codeVerifierEnc, this.encryptionKey);
       const tokens = await provider.exchangeCode(
         query.code,
@@ -213,15 +206,12 @@ export class ServicesService {
         this.redirectUri(serviceId),
       );
 
-      // 5. The user may have unticked some permissions the service needs.
       if (!scopes.every((scope) => tokens.scopes.includes(scope))) {
-        return 'missing_scopes';
+        return { error: 'missing_scopes' };
       }
 
-      // 6. A label to show which account is connected.
       const accountLabel = await provider.fetchAccountLabel(tokens.accessToken);
 
-      // 7. Encrypt the tokens, then save the connection for this user.
       await this.connections.save({
         userId: flow.userId,
         serviceId,
@@ -233,12 +223,33 @@ export class ServicesService {
         keyId: TOKEN_KEY_ID,
         accessExpiresAt: tokens.expiresAt,
       });
+
+      return flow.client === 'web'
+        ? { setupUrl: await this.setupUrl(provider, tokens.accessToken) }
+        : {};
     } catch (error) {
-      // The provider refused, failed, or couldn't be reached.
-      if (error instanceof OAuthProviderError) return 'provider_error';
+      if (error instanceof OAuthProviderError)
+        return { error: 'provider_error' };
       throw error;
     }
-    return undefined;
+  }
+
+  /**
+   * Where the provider still needs the user, if anywhere. Best effort: the connection is
+   * saved, so failing to tell only skips the step.
+   */
+  private async setupUrl(
+    provider: OAuthProvider,
+    accessToken: string,
+  ): Promise<string | undefined> {
+    try {
+      return await provider.setupUrl?.(accessToken);
+    } catch (error) {
+      this.logger.warn(
+        `Could not check the setup at ${provider.id}: ${String(error)}`,
+      );
+      return undefined;
+    }
   }
 
   /**
@@ -255,19 +266,20 @@ export class ServicesService {
   }
 
   /**
-   * Best effort: the tokens are already deleted, so AREA can no longer act even when the
-   * provider fails. Revoking the refresh token also ends the access tokens made with it.
+   * Best effort: the tokens are already deleted, so Hooked can no longer act even when the
+   * provider fails.
    */
   private async revoke(
     provider: OAuthProvider,
     connection: Connection,
   ): Promise<void> {
     try {
-      const token = decrypt(
-        connection.refreshTokenEnc ?? connection.accessTokenEnc,
-        this.encryptionKey,
-      );
-      await provider.revoke(token);
+      await provider.revoke({
+        accessToken: decrypt(connection.accessTokenEnc, this.encryptionKey),
+        refreshToken: connection.refreshTokenEnc
+          ? decrypt(connection.refreshTokenEnc, this.encryptionKey)
+          : undefined,
+      });
     } catch (error) {
       this.logger.warn(
         `Could not revoke the ${connection.serviceId} connection ${connection.id}: ${String(error)}`,
@@ -285,7 +297,6 @@ export class ServicesService {
       .services.find((s) => s.id === serviceId);
     if (!service) return undefined;
     if (service.auth.type === 'none') return 'none';
-    // The catalogue and the connectors agree (catalog-connectors.spec.ts).
     const auth = this.connectors.get(serviceId).auth;
     if (!auth) throw new Error(`The connector of ${serviceId} has no auth`);
     return { provider: this.providers.get(auth.provider), scopes: auth.scopes };

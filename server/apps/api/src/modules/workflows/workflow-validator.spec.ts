@@ -1,6 +1,9 @@
 import { CATALOG } from '../catalog/catalog.data.js';
-import type { Catalog } from '../catalog/catalog.types.js';
+import type { Catalog, ServiceIcon } from '../catalog/catalog.types.js';
 import { createDefinitionValidator, MAX_NODES } from './workflow-validator.js';
+
+/** The validator never reads a service's icon. */
+const icon: ServiceIcon = { svg: '', color: '#000000' };
 
 /** The catalogue of the example in docs/api.md, section 8. */
 const catalog: Catalog = {
@@ -10,6 +13,7 @@ const catalog: Catalog = {
       id: 'gmail',
       name: 'Gmail',
       description: '',
+      icon,
       auth: { type: 'oauth2', provider: 'google' },
       actions: [
         {
@@ -50,6 +54,7 @@ const catalog: Catalog = {
       id: 'drive',
       name: 'Drive',
       description: '',
+      icon,
       auth: { type: 'oauth2', provider: 'google' },
       actions: [],
       reactions: [
@@ -73,6 +78,7 @@ const catalog: Catalog = {
       id: 'discord',
       name: 'Discord',
       description: '',
+      icon,
       auth: { type: 'oauth2', provider: 'discord' },
       actions: [],
       reactions: [
@@ -622,7 +628,6 @@ describe('createDefinitionValidator', () => {
     it('does not follow references through a broken graph', () => {
       const definition = example();
       definition.edges[0] = { from: 'trigger', to: 'ghost' };
-      // Everything after the broken edge is cut off, but no reference is reported.
       expect(errorsOf(definition).map((e) => [e.code, e.nodeId])).toEqual([
         ['unknown_node', undefined],
         ['unreachable_node', 'node_1'],

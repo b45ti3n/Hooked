@@ -7,12 +7,13 @@ import {
   type OAuthProvider,
   OAuthProviderError,
   type OAuthTokens,
+  type StoredTokens,
 } from '../oauth-provider.js';
 import { DISCORD_OAUTH } from './discord.oauth.js';
 
 /**
  * Server-to-server calls to Discord's OAuth2 endpoints. Touches no database. Connecting
- * also adds the AREA bot to a server the user picks on the consent page.
+ * also adds the Hooked bot to a server the user picks on the consent page.
  */
 @Injectable()
 export class DiscordOAuthClient implements OAuthProvider {
@@ -38,11 +39,8 @@ export class DiscordOAuthClient implements OAuthProvider {
     url.searchParams.set('state', request.state);
     url.searchParams.set('code_challenge', request.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
-    // What the bot may do in the server it is added to.
     url.searchParams.set('permissions', DISCORD_BOT_PERMISSIONS.toString());
-    // Added to a server (0), not to the user's account.
     url.searchParams.set('integration_type', '0');
-    // Show the consent page each time, so reconnecting can add the bot to another server.
     url.searchParams.set('prompt', 'consent');
     return url.toString();
   }
@@ -83,7 +81,9 @@ export class DiscordOAuthClient implements OAuthProvider {
     return label;
   }
 
-  async revoke(token: string): Promise<void> {
+  /** Revoking the refresh token also ends the access tokens made with it. */
+  async revoke(tokens: StoredTokens): Promise<void> {
+    const token = tokens.refreshToken ?? tokens.accessToken;
     const response = await this.send(DISCORD_OAUTH.revokeUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

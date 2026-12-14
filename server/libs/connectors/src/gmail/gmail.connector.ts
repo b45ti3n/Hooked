@@ -56,7 +56,6 @@ function encodeHeader(value: string): string {
   const words: string[] = [];
   let chunk = '';
   for (const char of value) {
-    // 45 bytes of UTF-8 are 60 characters of base64: the word stays under 75.
     if (Buffer.byteLength(chunk + char) > 45) {
       words.push(chunk);
       chunk = '';

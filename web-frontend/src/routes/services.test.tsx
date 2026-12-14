@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ServicesError, type ServicesApi } from '../services';
+import { testCatalog } from '../test/fakeServicesApi';
 import { renderApp } from '../test/renderApp';
 
 const card = async (name: string) => screen.findByRole('article', { name });
@@ -37,8 +38,20 @@ describe('services page', () => {
     expect(gmail).toHaveTextContent("Google's email service.");
     expect(gmail).toHaveTextContent('1 trigger · 1 reaction · Account needed');
     expect(gmail).toHaveTextContent('Not connected');
-    expect(await card('Timer')).toHaveTextContent('No account needed');
     expect(services.catalog).toHaveBeenCalledWith('en');
+
+    const rows = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(
+      rows.map((row) => within(row).getByRole('heading').textContent),
+    ).toEqual(
+      testCatalog.services
+        .filter((service) => service.auth.type !== 'none')
+        .map((service) => service.name),
+    );
+    expect(gmail.querySelector('img')).toHaveAttribute(
+      'src',
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(testCatalog.services[0]!.icon.svg)}`,
+    );
   });
 
   it('opens the provider page to connect a service', async () => {
@@ -163,12 +176,13 @@ describe('services page', () => {
     expect(await card('Gmail')).not.toHaveTextContent('Connected as');
   });
 
-  it('shows a service without an account as ready, with no buttons', async () => {
+  it('leaves out the services that need no account', async () => {
     renderApp('/services', { loggedIn: true });
 
-    const timer = await card('Timer');
-    expect(timer).toHaveTextContent('Ready to use');
-    expect(within(timer).queryByRole('button')).not.toBeInTheDocument();
+    await card('Gmail');
+    expect(
+      screen.queryByRole('article', { name: 'Timer' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the result of a connection, then dismisses it', async () => {

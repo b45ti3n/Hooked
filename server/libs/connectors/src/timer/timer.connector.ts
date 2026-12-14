@@ -71,7 +71,6 @@ export const timerConnector: Connector = {
       const [hour, minute] = time.split(':').map(Number);
       const weekdays = [...new Set(days.map((day) => CRON_DAY[day]))].join(',');
       const cron = new Cron(`${minute} ${hour} * * ${weekdays}`, { timezone });
-      // An occurrence at `now` exactly counts: previousRuns only sees earlier ones.
       const [latest] = cron.previousRuns(1, new Date(now.getTime() + 1));
       const since = new Date(previous.data.checkedUntil);
       const events =

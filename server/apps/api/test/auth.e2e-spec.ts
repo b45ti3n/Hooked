@@ -134,7 +134,7 @@ describe('Local accounts (e2e)', () => {
 
       await t.sentMail({
         to: 'ada@example.com',
-        subject: 'You already have an AREA account',
+        subject: 'You already have a Hooked account',
       });
       const { rows } = await t.db.query(
         'SELECT count(*)::int AS users FROM users',

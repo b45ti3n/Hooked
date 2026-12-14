@@ -6,5 +6,8 @@ export * from './discord/discord.connector.js';
 export * from './discord/discord.events.js';
 export * from './discord/discord.reactions.js';
 export * from './discord/voice-states.js';
+export * from './github/github.connector.js';
+export * from './github/github.events.js';
 export * from './gmail/gmail.connector.js';
+export * from './params.js';
 export * from './timer/timer.connector.js';

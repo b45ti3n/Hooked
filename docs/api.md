@@ -9,7 +9,7 @@
 
 This document is the contract between the server and the two clients. It lists every route, what it takes, what it returns and how it fails. The OpenAPI description served by the server (`/api/docs-json`, committed as `server/openapi.json`) must match it; when they disagree, one of them is fixed. Two tests hold the server to that description: `apps/api/src/openapi.spec.ts` fails when `server/openapi.json` is not the one the code generates (`pnpm openapi:generate` rewrites it), and the contract tests (`apps/api/test/*-contract.e2e-spec.ts`) fail when a response doesn't match it.
 
-Sequence diagrams of the sign-in and service connection flows: [AREA sign-in flows](https://claude.ai/artifact/MQrghkymH3tGMfQ2XQAwoZ).
+Sequence diagrams of the sign-in and service connection flows: [Hooked sign-in flows](https://claude.ai/artifact/MQrghkymH3tGMfQ2XQAwoZ).
 
 ## 1. Conventions
 
@@ -26,7 +26,7 @@ The web client and the API are served from two origins: the web client at `WEB_U
 
 The web client calls the API with `credentials: 'include'`, so the API answers CORS requests from `WEB_URL` only, with `Access-Control-Allow-Credentials: true`; any other origin gets no `Access-Control-Allow-Origin` and the browser blocks the response. The two origins must stay on the same site (same registrable domain, the port doesn't count), otherwise the browser doesn't send the `SameSite=Strict` refresh cookie.
 
-The mobile client calls `<server address>/api/v1/...`, where the server address is set by the user. CORS doesn't apply to it.
+The mobile client calls `<server address>/api/v1/...`, where the server address is compiled into the app (`MOBILE_SERVER_URL` in `.env`). CORS doesn't apply to it.
 
 ### Format
 
@@ -280,7 +280,7 @@ Same input as `/auth/refresh`. Revokes the refresh token and, when the request c
 
 ## 4. OIDC sign-in
 
-Sign-in with an external identity provider. It tells AREA **who the user is**; it gives AREA no access to the user's data at that provider. Access to data is the connection flow, [section 7](#7-services-of-the-user).
+Sign-in with an external identity provider. It tells Hooked **who the user is**; it gives Hooked no access to the user's data at that provider. Access to data is the connection flow, [section 7](#7-services-of-the-user).
 
 ### `GET /auth/providers` — Public
 
@@ -301,7 +301,8 @@ The clients draw their "Sign in with…" buttons from this list.
 ```
 
 - Creates an `oauth_flows` row: `purpose='login'`, `user_id` NULL, hashed `state`, `nonce`, encrypted PKCE `code_verifier`, valid 10 minutes.
-- The URL asks for the scopes `openid email profile` only.
+- The URL asks for the scopes `openid email profile` only. Unlike connecting Gmail, it asks for no `prompt=consent` and no offline access: AREA keeps no Google token.
+- The provider redirects to `<API_URL>/api/v1/auth/oidc/{provider}/callback`, which must be declared at the provider ([oauth.md](oauth.md#setting-up-google)).
 - The client then opens the URL: `window.location` on web, a Custom Tab on Android (Google refuses sign-in inside a WebView).
 
 | Status | `code` | When |
@@ -315,13 +316,13 @@ The provider redirects the browser here with `?code=…&state=…`, or `?error=�
 
 1. Find the `oauth_flows` row by the hash of `state` and delete it (single use). Missing or expired: stop.
 2. Exchange `code` and `code_verifier` for an ID token at the provider, server to server.
-3. Check the ID token: signature (provider's public keys), `iss`, `aud`, `exp`, and `nonce` equal to the stored one.
-4. For `purpose='login'`, find the user with these rules, in order:
+3. Check the ID token: signature (provider's public keys), `iss`, `aud`, `exp`, and `nonce` equal to the stored one. The provider must also say `email_verified`: an address it doesn't vouch for proves nothing, and fails with `invalid_id_token`.
+4. For `purpose='login'`, find the user with these rules, in order, in one transaction:
    1. An `identities` row with this `(provider, sub)` exists: it is that user.
    2. A user has the same email and the provider says `email_verified`:
       - if that user's email is verified, link the identity to them;
       - if it is **not** verified, the OIDC sign-in takes the account over: its password and pending email tokens are deleted, the identity is linked, and the email is marked verified. Otherwise someone could register the victim's email with a password first, wait for the victim to sign in with Google, and share the account.
-   3. Otherwise, create a user (email verified if the provider says so) and its identity.
+   3. Otherwise, create a user, with a verified email and no password, and its identity.
 5. For `purpose='link'`, add the identity to the user of the flow. If the identity already belongs to another user, fail with `identity_in_use`.
 6. Create a one-time code (valid 60 seconds, stored hashed) and redirect.
 
@@ -333,7 +334,16 @@ Redirects, decided by the `client` stored in the flow, never by a request parame
 | Link succeeded | `<web>/settings/account?linked=google` | `area://settings/account?linked=google` |
 | Failed | same URL with `?error=<code>` | same URL with `?error=<code>` |
 
-Error codes in the redirect: `access_denied` (user refused), `flow_expired`, `invalid_id_token`, `identity_in_use`.
+Error codes in the redirect:
+
+| `error` | When |
+|---|---|
+| `flow_expired` | Unknown or already used `state`, a flow of another purpose or provider, or more than 10 minutes since authorize |
+| `access_denied` | The user refused at the provider |
+| `invalid_id_token` | The ID token failed a check of step 3, or its email isn't verified |
+| `identity_in_use` | Linking only: the identity belongs to another user |
+| `provider_error` | The provider refused the code, failed, could not be reached, or didn't answer within 10 seconds |
+| `internal_error` | Anything else (the database, a bug): the error is logged, the user still lands back on the client |
 
 ### `POST /auth/oidc/exchange` — Public
 
@@ -447,6 +457,7 @@ The machine-readable description of what the server offers. The clients build th
       "id": "gmail",
       "name": "Gmail",
       "description": "Google's email service.",
+      "icon": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"52 42 88 66\">…</svg>", "color": "#ea4335" },
       "auth": { "type": "oauth2", "provider": "google" },
       "actions": [
         {
@@ -495,6 +506,7 @@ The machine-readable description of what the server offers. The clients build th
       "id": "timer",
       "name": "Timer",
       "description": "Time-based triggers.",
+      "icon": { "svg": "<svg …>…</svg>", "color": "#fb923c" },
       "auth": { "type": "none" },
       "actions": [ "…" ],
       "reactions": []
@@ -516,6 +528,8 @@ The machine-readable description of what the server offers. The clients build th
 
 | Field | Meaning |
 |---|---|
+| `icon.svg` | The service's logo: a standalone SVG document, with its `xmlns`, colours included. Clients show it as an image (`<img src="data:image/svg+xml,…">` on the web), never inline in the page, so it can't run anything. Declared in `server/apps/api/src/modules/catalog/catalog.icons.ts` |
+| `icon.color` | `#rrggbb`: the colour of the tile behind the logo |
 | `auth.type` | `oauth2`: the user must connect the service ([section 7](#7-services-of-the-user)). `none`: subscribing is enough |
 | `detection` | `polling` or `webhook`: how the hook detects the Action. `webhook` means the service pushes the event as it happens (Discord's Gateway), with no polling. Shown to the user ("checked every 5 minutes", "instant") |
 | `params` | A JSON Schema for the node's parameters. The builder draws its form from it; the server validates against it when saving |
@@ -527,7 +541,7 @@ The machine-readable description of what the server offers. The clients build th
 
 ## 7. Services of the user
 
-A **subscription** means "I use this service in AREA" (`subscriptions`). A **connection** is the credentials that let AREA act in the user's account at that service (`connections`, tokens encrypted). A service with `auth.type = none` has a subscription and no connection. An `oauth2` service has both, and the subscription is created by connecting.
+A **subscription** means "I use this service in Hooked" (`subscriptions`). A **connection** is the credentials that let Hooked act in the user's account at that service (`connections`, tokens encrypted). A service with `auth.type = none` has a subscription and no connection. An `oauth2` service has both, and the subscription is created by connecting.
 
 ### `GET /services`
 
@@ -620,9 +634,9 @@ Error codes in the redirect: `access_denied`, `flow_expired`, `missing_scopes`, 
 
 ### `DELETE /services/{serviceId}/connection`
 
-Deletes the connection, then revokes the token at the provider when it offers a revocation endpoint. Revoking is best effort: when the provider fails, the user is still disconnected (AREA no longer has the tokens). The subscription stays, with no connection.
+Deletes the connection, then revokes the token at the provider when it offers a revocation endpoint. Revoking is best effort: when the provider fails, the user is still disconnected (Hooked no longer has the tokens). The subscription stays, with no connection.
 
-Always allowed, even if workflows use the service: a user who wants to cut AREA's access must be able to. Those workflows stay enabled but are **blocked** (see `blockedBy`, [section 8](#8-workflows)) until the service is connected again.
+Always allowed, even if workflows use the service: a user who wants to cut Hooked's access must be able to. Those workflows stay enabled but are **blocked** (see `blockedBy`, [section 8](#8-workflows)) until the service is connected again.
 
 `204`, or `404` if there was no connection, or the service is unknown or needs none.
 
@@ -945,11 +959,15 @@ The run, with the same fields as in the list, the trigger payload and the result
 
 ### `POST /webhooks/{serviceId}` — signed by the service
 
-For services that push events instead of being polled (for example GitHub). The server checks the service's signature header (`X-Hub-Signature-256` for GitHub) with the secret it chose when it registered the webhook, records the event in `hook_events` (so a redelivery is ignored), and answers `202` quickly. The run happens in the worker.
+For services that push events instead of being polled: GitHub, whose App sends the webhooks of every repository it is installed on here (`serviceId` = `github`). Public: the service's signature authenticates the call, not a token.
 
-`401` if the signature is missing or wrong, `404` if the service does not use webhooks.
+1. The body is read as raw bytes, up to 25 MB (GitHub's limit; the other routes keep the JSON parser's 100 kB), and checked against `X-Hub-Signature-256`, the HMAC-SHA256 of the body with `GITHUB_WEBHOOK_SECRET`, before it is parsed.
+2. The delivery (`X-GitHub-Event`) becomes events for the workflows whose trigger listens to it in its repository, and whose owner may see that repository ([connectors.md](connectors.md#github)).
+3. Each event is recorded in `hook_events` under `delivery:<X-GitHub-Delivery>` (so a redelivery is ignored), and its runs are queued. The runs happen in the worker.
 
-Not built: no Action needs it yet. Discord pushes its events over its Gateway, a websocket the worker opens, not to this route ([worker.md](worker.md#pushed-actions-discord)).
+`202 { "queued": 1 }`: how many runs the delivery started (`0` for a `ping`, a delivery no workflow listens to, or one already received). `400 bad_request` without `X-GitHub-Event` or `X-GitHub-Delivery`, or for a body that isn't JSON (the webhook's content type must be `application/json`); `401 invalid_signature` if the signature is missing or wrong; `404` if the service sends no webhooks; `413 payload_too_large` over 25 MB.
+
+Discord doesn't use this route: it pushes its events over its Gateway, a websocket the worker opens ([worker.md](worker.md#pushed-actions-discord)).
 
 ### `GET /api/health/live` and `GET /api/health/ready` (SYS-HEALTH)
 
@@ -968,7 +986,6 @@ The current [data model](data-model.md) does not cover everything above. To add,
 |---|---|
 | `users.email_verified_at timestamptz` | Email confirmation |
 | Table `email_tokens(token_hash PK, user_id, purpose 'verify'\|'reset', expires_at, used_at)` | Email confirmation and password reset |
-| Table `login_codes(code_hash PK, user_id, client, expires_at)` | `/auth/oidc/exchange` |
 | `oauth_flows.purpose` accepts `'link'` | `/users/me/identities/{provider}/authorize` |
 | `runs.test boolean` | `/workflows/{id}/test` |
 | `connections.status`: drop `'revoked'` (a disconnected service has no row) | Matches [section 7](#7-services-of-the-user) |

@@ -1,6 +1,6 @@
 import androidx.compose.runtime.Composable
-import com.area.R
-import com.area.theme.HookedTheme
+import com.hooked.R
+import com.hooked.theme.HookedTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.Image
@@ -37,12 +37,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
+import com.area.AppViewModelFactory
+import com.area.workflows.Workflow
 import com.area.workflows.WorkflowCard
+import com.area.workflows.WorkflowsUiState
+import com.area.workflows.WorkflowsViewModel
 
 @Composable
-fun HomePage(onLogout: () -> Unit) {
+fun HomePage(
+    onLogout: () -> Unit,
+    viewModel: WorkflowsViewModel = viewModel(factory = AppViewModelFactory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.load()
+        onPauseOrDispose {}
+    }
+
+    val error = state.error.takeIf { state.workflows != null }
+    LaunchedEffect(error) {
+        if (error != null) {
+            snackbar.showSnackbar(error)
+            viewModel.dismissError()
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         containerColor = HookedTheme.colors.canvas,
         contentColor = HookedTheme.colors.onCanvas,
         topBar = {
@@ -54,9 +86,9 @@ fun HomePage(onLogout: () -> Unit) {
         Column(modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)) {
-            DataOverview()
+            DataOverview(state.workflows)
             WorkflowSearchBar()
-            WorkflowCardsList()
+            WorkflowCardsList(state, onSetEnabled = viewModel::setEnabled, onRetry = viewModel::load)
         }
     }
 }
@@ -97,7 +129,10 @@ fun HomeTopBar(onLogoutClick: () -> Unit){
 }
 
 @Composable
-fun DataOverview() {
+fun DataOverview(workflows: List<Workflow>?) {
+    val total = workflows?.size
+    val running = workflows?.count { it.enabled }
+
     Box(modifier = Modifier
         .fillMaxWidth()
         .padding(15.dp)
@@ -105,8 +140,8 @@ fun DataOverview() {
         .padding(15.dp)
     ) {
         Column {
-            Text("Total of 0 workflows", color = HookedTheme.colors.onCanvas)
-            Text("0 running, 0 paused", color = HookedTheme.colors.onCanvasMuted)
+            Text("Total of ${total ?: "–"} workflows", color = HookedTheme.colors.onCanvas)
+            Text(if (total == null || running == null) "– running, – paused" else "$running running, ${total - running} paused", color = HookedTheme.colors.onCanvasMuted)
         }
     }
 }
@@ -137,9 +172,41 @@ fun WorkflowSearchBar() {
 }
 
 @Composable
-fun WorkflowCardsList()
-{
-    LazyColumn {
-        item {WorkflowCard()}
+fun WorkflowCardsList(
+    state: WorkflowsUiState,
+    onSetEnabled: (Workflow, Boolean) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val workflows = state.workflows
+
+    when {
+        workflows == null && state.error != null -> Column(modifier = Modifier.padding(15.dp)) {
+            Text("We couldn't load your workflows. ${state.error}", color = HookedTheme.colors.onCanvas)
+            OutlinedButton(
+                onClick = onRetry,
+                border = BorderStroke(1.dp, HookedTheme.colors.onCanvas),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = HookedTheme.colors.onCanvas)
+            ) {
+                Text("Try again")
+            }
+        }
+        workflows == null -> Box(Modifier.fillMaxWidth().padding(15.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = HookedTheme.colors.onCanvas)
+        }
+        workflows.isEmpty() -> Text(
+            "You don't have any workflows yet.",
+            color = HookedTheme.colors.onCanvasMuted,
+            modifier = Modifier.padding(15.dp)
+        )
+        else -> LazyColumn {
+            items(workflows, key = { it.id }) { workflow ->
+                WorkflowCard(
+                    workflow = workflow,
+                    serviceName = state::serviceName,
+                    busy = workflow.id in state.busy,
+                    onSetEnabled = { enabled -> onSetEnabled(workflow, enabled) },
+                )
+            }
+        }
     }
 }

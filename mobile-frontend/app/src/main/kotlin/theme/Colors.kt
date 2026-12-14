@@ -1,4 +1,4 @@
-package com.area.theme
+package com.hooked.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color

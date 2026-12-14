@@ -9,6 +9,7 @@ import type {
   ReactionHandler,
 } from './connector.types.js';
 import { createDiscordConnector } from './discord/discord.connector.js';
+import { githubConnector } from './github/github.connector.js';
 import { gmailConnector } from './gmail/gmail.connector.js';
 import { timerConnector } from './timer/timer.connector.js';
 
@@ -24,6 +25,7 @@ export class ConnectorRegistry {
   ) {
     const all: Connector[] = [
       createDiscordConnector({ botToken: secrets.discordBotToken }),
+      githubConnector,
       gmailConnector,
       timerConnector,
     ];

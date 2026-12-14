@@ -2,6 +2,7 @@ export * from './connection-errors.js';
 export * from './connection-tokens.js';
 export * from './connections.repository.js';
 export * from './discord/discord-oauth.client.js';
+export * from './github/github-oauth.client.js';
 export * from './google/google-oauth.client.js';
 export * from './oauth-provider.js';
 export * from './oauth-providers.js';

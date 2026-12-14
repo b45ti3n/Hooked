@@ -8,6 +8,14 @@ export type FakeServicesApi = {
 
 const none = { type: 'object' as const, properties: {}, required: [] };
 
+/** A service logo as the server sends it: a standalone SVG and its tile colour. */
+export function testIcon(color: string) {
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="${color}"><circle cx="12" cy="12" r="10"/></svg>`,
+    color,
+  };
+}
+
 export const testCatalog: Catalog = {
   version: '1.0.0',
   services: [
@@ -15,6 +23,7 @@ export const testCatalog: Catalog = {
       id: 'gmail',
       name: 'Gmail',
       description: "Google's email service.",
+      icon: testIcon('#f472b6'),
       auth: { type: 'oauth2', provider: 'google' },
       actions: [
         {
@@ -53,6 +62,7 @@ export const testCatalog: Catalog = {
       id: 'timer',
       name: 'Timer',
       description: 'Time-based triggers.',
+      icon: testIcon('#fb923c'),
       auth: { type: 'none' },
       actions: [
         {

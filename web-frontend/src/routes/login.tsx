@@ -12,6 +12,7 @@ import { useAuthErrorMessage } from '../auth/useAuthErrorMessage';
 import { AuthLayout } from '../components/AuthLayout';
 import { FormAlert } from '../components/FormAlert';
 import { Button } from '../components/ui/Button';
+import { linkClass } from '../components/ui/fieldStyles';
 import { TextField } from '../components/ui/TextField';
 import { safeRedirect } from '../safeRedirect';
 
@@ -104,14 +105,14 @@ function LoginPage() {
           isRequired
           errorMessage={t('errors.required')}
         />
-        <Button type="submit" isDisabled={isSubmitting}>
+        <Button type="submit" isDisabled={isSubmitting} className="mt-2">
           {t('auth.login.submit')}
         </Button>
       </Form>
 
       {providers.length > 0 && (
         <>
-          <p className="my-4 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-border/50 after:h-px after:flex-1 after:bg-border/50">
+          <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-border/30 after:h-px after:flex-1 after:bg-border/30">
             {t('auth.login.or')}
           </p>
           <div className="flex flex-col gap-2">
@@ -128,9 +129,9 @@ function LoginPage() {
         </>
       )}
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted">
         {t('auth.login.noAccount')}{' '}
-        <Link to="/register" className="font-medium text-primary underline">
+        <Link to="/register" className={linkClass}>
           {t('auth.login.register')}
         </Link>
       </p>

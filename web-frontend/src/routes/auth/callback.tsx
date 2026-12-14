@@ -4,6 +4,7 @@ import { authErrorCode } from '../../auth';
 import { useAuthErrorMessage } from '../../auth/useAuthErrorMessage';
 import { AuthLayout } from '../../components/AuthLayout';
 import { FormAlert } from '../../components/FormAlert';
+import { linkClass } from '../../components/ui/fieldStyles';
 
 export const Route = createFileRoute('/auth/callback')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -37,7 +38,7 @@ function CallbackPage() {
   return (
     <AuthLayout title={t('auth.callback.failed')}>
       <FormAlert>{errorMessage(code)}</FormAlert>
-      <Link to="/login" className="text-sm font-medium text-primary underline">
+      <Link to="/login" className={`self-start text-sm ${linkClass}`}>
         {t('auth.callback.backToLogin')}
       </Link>
     </AuthLayout>

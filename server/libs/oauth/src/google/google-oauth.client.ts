@@ -6,6 +6,7 @@ import {
   type OAuthProvider,
   OAuthProviderError,
   type OAuthTokens,
+  type StoredTokens,
 } from '../oauth-provider.js';
 import { GOOGLE_OAUTH } from './google.oauth.js';
 
@@ -31,9 +32,7 @@ export class GoogleOAuthClient implements OAuthProvider {
     url.searchParams.set('state', request.state);
     url.searchParams.set('code_challenge', request.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
-    // Without it there is no refresh token, and the worker can't act after an hour.
     url.searchParams.set('access_type', 'offline');
-    // Google sends a refresh token only on a consent screen.
     url.searchParams.set('prompt', 'consent');
     return url.toString();
   }
@@ -73,7 +72,9 @@ export class GoogleOAuthClient implements OAuthProvider {
     return body.email;
   }
 
-  async revoke(token: string): Promise<void> {
+  /** Revoking the refresh token also ends the access tokens made with it. */
+  async revoke(tokens: StoredTokens): Promise<void> {
+    const token = tokens.refreshToken ?? tokens.accessToken;
     const response = await this.send(GOOGLE_OAUTH.revokeUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

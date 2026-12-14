@@ -113,7 +113,10 @@ describe('DiscordOAuthClient', () => {
 
   it('revokes a token with the client credentials', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
-    await discord.revoke('the-token');
+    await discord.revoke({
+      accessToken: 'the-access',
+      refreshToken: 'the-token',
+    });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://discord.com/api/oauth2/token/revoke');
     const sent = init.body as URLSearchParams;

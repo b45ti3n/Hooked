@@ -1,5 +1,10 @@
 import type { Edge, Node } from '@xyflow/react';
-import type { Catalog, CatalogNode, OutputSchema } from '../services/types';
+import type {
+  Catalog,
+  CatalogNode,
+  OutputSchema,
+  ServiceDefinition,
+} from '../services/types';
 import type {
   Branch,
   WorkflowDefinition,
@@ -19,24 +24,12 @@ export const CONDITION_ID = 'condition';
 export const MAX_NODES = 50;
 
 /** Space between two steps, and between two branches, on the canvas. */
-export const COLUMN = 240;
-export const ROW = 180;
+export const COLUMN = 320;
+export const ROW = 140;
 
-/** A new workflow: a trigger with nothing chosen yet. */
+/** A new workflow: an empty canvas, waiting for its trigger. */
 export function emptyDefinition(): WorkflowDefinition {
-  return {
-    nodes: [
-      {
-        id: TRIGGER_ID,
-        type: 'trigger',
-        service: '',
-        action: '',
-        params: {},
-        ui: { x: 0, y: 0 },
-      },
-    ],
-    edges: [],
-  };
+  return { nodes: [], edges: [] };
 }
 
 /**
@@ -86,7 +79,6 @@ export function toFlow(definition: WorkflowDefinition): {
       id: node.id,
       type: node.type,
       position: ui ?? positions.get(node.id)!,
-      deletable: node.type !== 'trigger',
       data: { node: node as WorkflowNode },
     })),
     edges: definition.edges.map((edge) =>
@@ -133,7 +125,6 @@ export function makeEdge(
     source,
     target,
     sourceHandle: branch ?? null,
-    className: branch ? `branch-${branch}` : undefined,
   };
 }
 
@@ -161,7 +152,6 @@ export function canConnect(
   } else if (outgoing.length > 0 || branch) {
     return false;
   }
-  // No cycle: the target must not lead back to the source.
   const stack = [target];
   const seen = new Set<string>();
   while (stack.length) {
@@ -266,6 +256,10 @@ export function validateDefinition(
   const { nodes, edges } = definition;
   const flowEdges = edges.map((e) => ({ source: e.from, target: e.to }));
 
+  const hasTrigger = nodes.some((n) => n.type === 'trigger');
+  if (!hasTrigger) {
+    issues.push({ code: 'trigger_count' });
+  }
   if (!nodes.some((n) => n.type === 'reaction')) {
     issues.push({ code: 'no_reaction' });
   }
@@ -326,7 +320,7 @@ export function validateDefinition(
   };
 
   nodes.forEach((node, index) => {
-    if (node.type !== 'trigger' && !reachable.has(node.id)) {
+    if (hasTrigger && node.type !== 'trigger' && !reachable.has(node.id)) {
       issues.push({
         code: 'unreachable_node',
         nodeId: node.id,
@@ -521,4 +515,139 @@ export function freeSpot(
     );
   while (taken(spot.y)) spot.y += ROW;
   return spot;
+}
+
+/**
+ * What a new node is. A trigger or reaction is one Action or REAction of a
+ * service, chosen once: a node never changes what it is, the user replaces it.
+ */
+export type NodeChoice =
+  | { kind: 'trigger'; service: string; action: string }
+  | { kind: 'reaction'; service: string; reaction: string }
+  | { kind: 'condition' };
+
+/** One entry of the node picker: a choice, with what the user reads and searches. */
+export interface NodeChoiceEntry {
+  /** Unique among the entries, such as `reaction:discord:send_message`. */
+  key: string;
+  choice: NodeChoice;
+  name: string;
+  description: string;
+  service?: ServiceDefinition;
+}
+
+/**
+ * Every node the user can add, triggers first, then reactions, then the
+ * condition, each in catalogue order.
+ *
+ * @param allow Which kinds may be added: a workflow has one trigger and at
+ *   most one condition, and a node hung after another can't be a trigger.
+ */
+export function nodeChoices(
+  catalog: Catalog,
+  allow: { trigger: boolean; condition: boolean },
+  conditionName: string,
+  conditionDescription: string,
+): NodeChoiceEntry[] {
+  const triggers = allow.trigger
+    ? catalog.services.flatMap((service) =>
+        service.actions.map((action) => ({
+          key: `trigger:${service.id}:${action.id}`,
+          choice: {
+            kind: 'trigger' as const,
+            service: service.id,
+            action: action.id,
+          },
+          name: action.name,
+          description: action.description,
+          service,
+        })),
+      )
+    : [];
+  const reactions = catalog.services.flatMap((service) =>
+    service.reactions.map((reaction) => ({
+      key: `reaction:${service.id}:${reaction.id}`,
+      choice: {
+        kind: 'reaction' as const,
+        service: service.id,
+        reaction: reaction.id,
+      },
+      name: reaction.name,
+      description: reaction.description,
+      service,
+    })),
+  );
+  const condition = allow.condition
+    ? [
+        {
+          key: 'condition',
+          choice: { kind: 'condition' as const },
+          name: conditionName,
+          description: conditionDescription,
+        },
+      ]
+    : [];
+  return [...triggers, ...reactions, ...condition];
+}
+
+/** Lower case, without accents: `Éte` and `ete` compare equal. */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+/**
+ * Whether `text` matches what the user typed: every word of `query` appears
+ * in it, in any order, ignoring case and accents. `discord send` matches
+ * `Discord Send a message`; an empty query matches everything.
+ */
+export function matchesQuery(text: string, query: string): boolean {
+  const haystack = fold(text);
+  return fold(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
+/**
+ * A new node for `choice`, with nothing filled in yet. The trigger and the
+ * condition take their fixed ids (the server requires `trigger`), a reaction
+ * the first free `node_<n>`.
+ *
+ * @param nodes The nodes already there.
+ * @param operator The test a new condition starts with.
+ */
+export function createNode(
+  choice: NodeChoice,
+  nodes: { id: string }[],
+  operator: string,
+): WorkflowNode {
+  switch (choice.kind) {
+    case 'trigger':
+      return {
+        id: TRIGGER_ID,
+        type: 'trigger',
+        service: choice.service,
+        action: choice.action,
+        params: {},
+      };
+    case 'reaction':
+      return {
+        id: nextReactionId(nodes),
+        type: 'reaction',
+        service: choice.service,
+        reaction: choice.reaction,
+        params: {},
+      };
+    case 'condition':
+      return {
+        id: CONDITION_ID,
+        type: 'condition',
+        left: '',
+        operator,
+        right: '',
+      };
+  }
 }

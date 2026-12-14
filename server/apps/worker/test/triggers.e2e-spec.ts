@@ -93,13 +93,10 @@ describe('Trigger polling (e2e)', () => {
     await w.poller.pollAll(T0);
     expect(await w.poller.pollAll(plus(5))).toBe(1);
 
-    // The worker stops: nothing it kept in memory survives. A new one starts.
     await w.module.close();
     const restarted = await createTestWorker();
     try {
-      // The event of 8:05 already ran: the new worker does not run it again.
       expect(await restarted.poller.pollAll(plus(7))).toBe(0);
-      // It goes on from the saved cursor: the next event is at 8:10, not 5 minutes after it started.
       expect(await restarted.poller.pollAll(plus(10))).toBe(1);
       expect(await cursorOf(id)).toMatchObject({
         cursor: { lastFiredAt: plus(10).toISOString() },
@@ -107,7 +104,6 @@ describe('Trigger polling (e2e)', () => {
       expect(await runsOf(id)).toHaveLength(2);
     } finally {
       await restarted.close();
-      // The other tests need a running worker again.
       await w.db.end();
       w = await createTestWorker();
     }
@@ -118,7 +114,6 @@ describe('Trigger polling (e2e)', () => {
     await w.poller.pollAll(T0);
     await w.poller.pollAll(plus(5));
 
-    // As if a second worker polled with the cursor from before the event.
     await w.db.query(
       `UPDATE hook_state SET cursor = $2 WHERE workflow_id = $1`,
       [id, JSON.stringify({ lastFiredAt: T0.toISOString() })],
@@ -187,7 +182,6 @@ describe('Trigger polling (e2e)', () => {
 
     expect(await w.poller.pollAll(plus(5))).toBe(1);
     expect(await runsOf(fine)).toHaveLength(1);
-    // Its transaction was rolled back: nothing recorded, tried again next round.
     expect(await cursorOf(broken)).toBeUndefined();
   });
 
