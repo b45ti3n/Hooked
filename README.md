@@ -241,7 +241,7 @@ TODO: the features selected from the catalogue, with the owner of each one and w
 | [Project management](docs/project_management.md) | Method, tools, roles, sprints, conventions | Available |
 | [Technology choices](docs/technology_choices.md) | Comparison and final choice for front-end, back-end and persistence | Available |
 | [Back-end technology selection](docs/backend_technology_selection.md) | Server needs, criteria, spike evidence, resulting stack, security, risks | Available |
-| [Architecture decisions](docs/adr/) | Important decisions, alternatives considered, consequences and later revisions | Available: [ADR 0001](docs/adr/0001-backend-nestjs-typescript.md) |
+| [Architecture decisions](docs/adr/) | Important decisions, alternatives considered, consequences and later revisions | Available: [ADR 0001 to 0012](docs/adr/README.md) |
 | Workflow model and failure semantics | How workflows run and what happens when they fail | TODO |
 | [Data model](docs/data-model.md) | Tables, relations, design and security choices, how external identities are linked to local users, how to change the schema | Available |
 | [Connectors](docs/connectors.md) | Connector contract, lifecycle, rules, existing connectors, how to add one | Available |
