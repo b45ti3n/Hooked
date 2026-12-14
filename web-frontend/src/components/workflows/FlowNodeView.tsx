@@ -41,9 +41,11 @@ const HOOK_JOIN = 3;
  * The hook other nodes link into, on the left of every node but the trigger.
  * The incoming line ends at its eye and its bend catches the edge of the
  * node, so a linked node looks hooked. Amber like the lines once something
- * hangs from it, muted while it waits for a link.
+ * hangs from it, muted while it waits for a link. It tugs when it catches.
  */
-function HookHandle() {
+function HookHandle({ nodeId }: { nodeId: string }) {
+  const { caught } = useEditor();
+  const tug = caught?.nodeId === nodeId ? caught.count : 0;
   const linked = useNodeConnections({ handleType: 'target' }).length > 0;
   return (
     <Handle
@@ -60,10 +62,15 @@ function HookHandle() {
         ['--hook-line' as string]: 'currentColor',
       }}
     >
-      <HookIcon
-        className="pointer-events-none absolute top-1/2 h-8 w-auto -translate-x-1/2 -translate-y-1/2 -rotate-90"
-        style={{ left: `calc(50% - ${HOOK_JOIN}px)` }}
-      />
+      <span
+        key={tug}
+        className={`pointer-events-none absolute inset-0 ${tug > 0 ? 'animate-hook-tug' : ''}`}
+      >
+        <HookIcon
+          className="absolute top-1/2 h-8 w-auto -translate-x-1/2 -translate-y-1/2 -rotate-90"
+          style={{ left: `calc(50% - ${HOOK_JOIN}px)` }}
+        />
+      </span>
     </Handle>
   );
 }
@@ -288,7 +295,7 @@ export function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
 
       <FieldList node={node} fields={fields} />
 
-      {!isTrigger && <HookHandle />}
+      {!isTrigger && <HookHandle nodeId={id} />}
 
       {isCondition ? (
         <div className="border-t border-flow-border py-1">

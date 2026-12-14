@@ -79,16 +79,18 @@ import { ArrowLeftIcon, PlusIcon } from '../ui/icons';
 import { ConfirmBody, DialogTrigger, Modal } from '../ui/Modal';
 import { Switch } from '../ui/Switch';
 import { toastQueue } from '../ui/toastQueue';
-import { EditorContext, type EditorContextValue } from './editorContext';
-import { nodeTypes } from './nodeTypes';
+import {
+  EditorContext,
+  type CaughtLink,
+  type EditorContextValue,
+} from './editorContext';
+import { edgeTypes, nodeTypes } from './nodeTypes';
 import { NodeInspector } from './NodeInspector';
 
 const MAX_NAME = 100;
 
-/** Every edge is drawn the same way: right-angled, with rounded corners. */
 const defaultEdgeOptions = {
-  type: 'smoothstep',
-  pathOptions: { borderRadius: 10 },
+  type: 'line',
 } as const;
 
 /** A button of the canvas toolbar, styled for the dark canvas. */
@@ -160,6 +162,15 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
     message: string;
     conflict?: boolean;
   } | null>(null);
+
+  const [caught, setCaught] = useState<CaughtLink | null>(null);
+  const catchLink = useCallback(({ id, target }: FlowEdge) => {
+    setCaught((last) => ({
+      edgeId: id,
+      nodeId: target,
+      count: (last?.count ?? 0) + 1,
+    }));
+  }, []);
 
   const setDirty = useCallback((value: boolean) => {
     dirtyRef.current = value;
@@ -262,14 +273,16 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
   const onConnect = useCallback(
     (connection: Connection) => {
       const branch = (connection.sourceHandle as Branch | null) ?? undefined;
+      const edge = makeEdge(connection.source, connection.target, branch);
       setEdges((current) =>
         canConnect(connection.source, connection.target, branch, nodes, current)
-          ? [...current, makeEdge(connection.source, connection.target, branch)]
+          ? [...current, edge]
           : current,
       );
+      catchLink(edge);
       edited();
     },
-    [nodes, setEdges, edited],
+    [nodes, setEdges, catchLink, edited],
   );
   const onDelete = useCallback(
     ({
@@ -334,11 +347,14 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
           selected: true,
         },
       ]);
-      if (after)
-        setEdges((current) => [...current, makeEdge(after.id, id, branch)]);
+      if (after) {
+        const edge = makeEdge(after.id, id, branch);
+        setEdges((current) => [...current, edge]);
+        catchLink(edge);
+      }
       edited();
     },
-    [nodes, catalog, setNodes, setEdges, edited],
+    [nodes, catalog, setNodes, setEdges, catchLink, edited],
   );
 
   const append = useCallback(
@@ -366,8 +382,8 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
   };
 
   const context = useMemo<EditorContextValue>(
-    () => ({ catalog, issueCounts, readyIds, canAppend, append }),
-    [catalog, issueCounts, readyIds, canAppend, append],
+    () => ({ caught, catalog, issueCounts, readyIds, canAppend, append }),
+    [caught, catalog, issueCounts, readyIds, canAppend, append],
   );
 
   // ---- Saving --------------------------------------------------------------
@@ -552,6 +568,7 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}

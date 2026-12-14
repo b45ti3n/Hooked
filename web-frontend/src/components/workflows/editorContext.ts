@@ -2,7 +2,17 @@ import { createContext, useContext } from 'react';
 import type { Catalog } from '../../services';
 import type { Branch } from '../../workflows';
 
+/** The last link the user made, for the hook's tug and the line pulling tight. */
+export interface CaughtLink {
+  edgeId: string;
+  nodeId: string;
+  /** Grows with each link, so catching the same node twice plays twice. */
+  count: number;
+}
+
 export interface EditorContextValue {
+  /** Null until the user links two nodes: opening a workflow animates nothing. */
+  caught: CaughtLink | null;
   catalog: Catalog;
   /** Number of problems per node id; empty until the user tries to save. */
   issueCounts: Map<string, number>;
