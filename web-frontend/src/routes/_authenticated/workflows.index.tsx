@@ -9,6 +9,7 @@ import { FormAlert } from '../../components/FormAlert';
 import { LoadErrorCard, PageHeader } from '../../components/PageHeader';
 import { PlusIcon } from '../../components/ui/icons';
 import { Button } from '../../components/ui/Button';
+import { RunSwell } from '../../components/workflows/RunSwell';
 import { WorkflowCard } from '../../components/workflows/WorkflowCard';
 import i18n from '../../i18n';
 import { useReloadOnLanguageChange } from '../../i18n/useReloadOnLanguageChange';
@@ -36,6 +37,7 @@ function WorkflowsPage() {
 
   return (
     <>
+      <RunSwell runId={null} className="fixed inset-0 md:left-60" />
       <PageHeader title={t('workflows.title')}>
         {list.length === 0 ? t('workflows.empty') : t('workflows.intro')}
       </PageHeader>

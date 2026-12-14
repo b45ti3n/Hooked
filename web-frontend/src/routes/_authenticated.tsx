@@ -39,7 +39,7 @@ function AppShell() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <AppSidebar />
-      <main className="flex-1 bg-canvas px-4 py-8 text-on-canvas md:px-10 md:py-10">
+      <main className="isolate flex-1 bg-canvas px-4 py-8 text-on-canvas md:px-10 md:py-10">
         <div className="mx-auto w-full max-w-6xl">
           <Outlet />
         </div>

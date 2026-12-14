@@ -135,6 +135,14 @@ text, 4.5:1 for other text, 3:1 for control borders and focus rings). The font i
 served with the app. The user picks light, dark or system in the sidebar; the choice is
 saved in `localStorage` (`src/theme.ts`).
 
+### Motion
+
+Animations stop when the system asks for reduced motion: CSS ones through the rule in
+`src/index.css`, scripted ones by checking `prefersReducedMotion()`. `RunSwell` is the
+wave that crosses the page when a workflow runs, at most once every 30 seconds. Nothing
+tells the app yet that a run started, so the list and the editor pass it `runId={null}`;
+give it the id of the latest run to turn it on.
+
 Show a toast from anywhere, including outside React:
 
 ```ts
