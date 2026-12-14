@@ -3,6 +3,7 @@ import {
   type Database,
   emailVerificationTokens,
   hookEvents,
+  loginCodes,
   oauthFlows,
   refreshTokens,
 } from '@app/database';
@@ -16,7 +17,11 @@ import { inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 export const HOOK_EVENT_RETENTION_DAYS = 7;
 
 export type DeletedRows = Record<
-  'hookEvents' | 'oauthFlows' | 'refreshTokens' | 'emailVerificationTokens',
+  | 'hookEvents'
+  | 'oauthFlows'
+  | 'loginCodes'
+  | 'refreshTokens'
+  | 'emailVerificationTokens',
   number
 >;
 
@@ -26,7 +31,7 @@ export class ExpiredRows {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   async delete(): Promise<DeletedRows> {
-    const [hooks, flows, tokens, emails] = await Promise.all([
+    const [hooks, flows, codes, tokens, emails] = await Promise.all([
       this.db
         .delete(hookEvents)
         .where(
@@ -37,6 +42,8 @@ export class ExpiredRows {
         ),
       // A sign-in or a connection not finished in time.
       this.db.delete(oauthFlows).where(lt(oauthFlows.expiresAt, sql`now()`)),
+      // A sign-in code nobody swapped for tokens in time.
+      this.db.delete(loginCodes).where(lt(loginCodes.expiresAt, sql`now()`)),
       // Whole families, once even their newest token has expired: until then, a replaced
       // token presented again must still be recognised, to revoke its family.
       this.db.delete(refreshTokens).where(
@@ -62,6 +69,7 @@ export class ExpiredRows {
     return {
       hookEvents: hooks.rowCount ?? 0,
       oauthFlows: flows.rowCount ?? 0,
+      loginCodes: codes.rowCount ?? 0,
       refreshTokens: tokens.rowCount ?? 0,
       emailVerificationTokens: emails.rowCount ?? 0,
     };

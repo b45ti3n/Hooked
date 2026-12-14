@@ -142,6 +142,7 @@ Once an hour, the worker deletes:
 |---|---|
 | `hook_events` | Older than 7 days (`HOOK_EVENT_RETENTION_DAYS`). A poller must not return an event older than that, see [connectors.md](connectors.md) |
 | `oauth_flows` | Expired: a sign-in or a connection not finished in time |
+| `login_codes` | Expired: a sign-in code the client never swapped for tokens |
 | `refresh_tokens` | Whole families whose newest token has expired. Until then, the old tokens stay, so that one presented again still revokes its family |
 | `email_verification_tokens` | Used or expired. Such a link gets the same answer as an unknown one |
 

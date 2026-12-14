@@ -14,3 +14,32 @@ local.properties
 mobile-frontend/build
 area_inspo/
 .claude/
+
+# Environment files with secrets, anywhere but the examples
+.env.*
+!.env.example
+
+# Android / Kotlin build output and caches
+mobile-frontend/**/build/
+.kotlin/
+*.apk
+*.aab
+*.hprof
+
+# Signing keys and other private keys
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+key.properties
+
+# Logs and temporary files
+*.log
+*.swp
+*~
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md

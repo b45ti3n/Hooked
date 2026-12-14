@@ -5,7 +5,15 @@ import type {
   UserProfile,
   UsersRepository,
 } from '../../../users/users.repository.js';
+import type {
+  OAuthFlow,
+  OAuthFlowsRepository,
+} from '../../../../services/oauth-flows.repository.js';
 import type { EmailVerificationTokensRepository } from '../email-verification-tokens.repository.js';
+import type {
+  LoginCode,
+  LoginCodesRepository,
+} from '../login-codes.repository.js';
 import type {
   Client,
   NewRefreshToken,
@@ -31,11 +39,22 @@ interface StoredVerificationToken {
   usedAt: Date | null;
 }
 
-/** The three auth repositories over plain arrays, for unit tests. */
+interface StoredIdentity {
+  id: string;
+  userId: string;
+  provider: string;
+  subject: string;
+  createdAt: Date;
+}
+
+/** The auth repositories over plain arrays, for unit tests. */
 export class FakeAuthStore {
   readonly users: StoredUser[] = [];
   verificationTokens: StoredVerificationToken[] = [];
   readonly refreshTokens: StoredRefreshToken[] = [];
+  readonly identities: StoredIdentity[] = [];
+  loginCodes: (LoginCode & { codeHash: string })[] = [];
+  flows: OAuthFlow[] = [];
 
   addUser(user: Partial<StoredUser> & Pick<StoredUser, 'email'>): StoredUser {
     const stored: StoredUser = {
@@ -71,6 +90,30 @@ export class FakeAuthStore {
       });
       return { id: user.id };
     },
+    signInWithIdentity: async ({ provider, subject, email }) => {
+      const known = this.identities.find(
+        (i) => i.provider === provider && i.subject === subject,
+      );
+      if (known) return known.userId;
+
+      let user = this.users.find((u) => u.email.toLowerCase() === email);
+      if (user && user.emailVerifiedAt === null) {
+        user.passwordHash = null;
+        this.verificationTokens = this.verificationTokens.filter(
+          (t) => t.userId !== user!.id,
+        );
+        user.emailVerifiedAt = new Date();
+      }
+      user ??= this.addUser({ email, emailVerifiedAt: new Date() });
+      this.identities.push({
+        id: randomUUID(),
+        userId: user.id,
+        provider,
+        subject,
+        createdAt: new Date(),
+      });
+      return user.id;
+    },
     findProfile: async (id): Promise<UserProfile | undefined> => {
       const user = this.users.find((u) => u.id === id);
       return (
@@ -80,7 +123,13 @@ export class FakeAuthStore {
           emailVerified: user.emailVerifiedAt !== null,
           locale: user.locale,
           hasPassword: user.passwordHash !== null,
-          identities: [],
+          identities: this.identities
+            .filter((i) => i.userId === id)
+            .map(({ id, provider, createdAt }) => ({
+              id,
+              provider,
+              createdAt,
+            })),
           createdAt: user.createdAt,
         }
       );
@@ -146,6 +195,40 @@ export class FakeAuthStore {
     revoke: async (tokenHash) => {
       const token = this.refreshTokens.find((t) => t.tokenHash === tokenHash);
       if (token) token.revokedAt ??= new Date();
+    },
+  };
+
+  readonly loginCodesRepository: PublicOf<LoginCodesRepository> = {
+    create: async (code) => {
+      this.loginCodes.push({ ...code });
+    },
+    consume: async (codeHash) => {
+      const code = this.loginCodes.find((c) => c.codeHash === codeHash);
+      this.loginCodes = this.loginCodes.filter((c) => c !== code);
+      return (
+        code && {
+          userId: code.userId,
+          client: code.client,
+          expiresAt: code.expiresAt,
+        }
+      );
+    },
+  };
+
+  readonly flowsRepository: PublicOf<OAuthFlowsRepository> = {
+    create: async (flow) => {
+      this.flows.push({
+        serviceId: null,
+        userId: null,
+        nonce: null,
+        codeVerifierEnc: null,
+        ...flow,
+      });
+    },
+    consume: async (stateHash) => {
+      const flow = this.flows.find((f) => f.stateHash === stateHash);
+      this.flows = this.flows.filter((f) => f !== flow);
+      return flow;
     },
   };
 

@@ -7,7 +7,7 @@ import {
   userCredentials,
   users,
 } from '@app/database';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 
 export type Locale = 'en' | 'fr';
 
@@ -35,6 +35,14 @@ export interface NewLocalUser {
   locale: Locale;
   passwordHash: string;
   verification: { tokenHash: string; expiresAt: Date };
+}
+
+/** An account at a sign-in provider, whose email the provider vouches for. */
+export interface VerifiedIdentity {
+  provider: string;
+  subject: string;
+  /** In lower case. */
+  email: string;
 }
 
 @Injectable()
@@ -79,6 +87,64 @@ export class UsersRepository {
         expiresAt: user.verification.expiresAt,
       });
       return created;
+    });
+  }
+
+  /**
+   * The user who signs in with this identity (docs/api.md, OIDC callback), in one
+   * transaction:
+   * 1. the user it is already linked to;
+   * 2. else the user with its email, to whom it gets linked. When that user had not
+   *    confirmed the email, the sign-in takes the account over: its password and pending
+   *    links are deleted and the email is marked verified, so whoever registered the
+   *    address first can't share the account;
+   * 3. else a new user, with a verified email.
+   */
+  signInWithIdentity(identity: VerifiedIdentity): Promise<string> {
+    const { provider, subject, email } = identity;
+    return this.db.transaction(async (tx) => {
+      const [known] = await tx
+        .select({ userId: identities.userId })
+        .from(identities)
+        .where(
+          and(
+            eq(identities.provider, provider),
+            eq(identities.subject, subject),
+          ),
+        );
+      if (known) return known.userId;
+
+      const [existing] = await tx
+        .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+        .from(users)
+        .where(eq(sql`lower(${users.email})`, email))
+        .for('update');
+
+      let userId: string;
+      if (existing) {
+        userId = existing.id;
+        if (existing.emailVerifiedAt === null) {
+          await tx
+            .delete(userCredentials)
+            .where(eq(userCredentials.userId, userId));
+          await tx
+            .delete(emailVerificationTokens)
+            .where(eq(emailVerificationTokens.userId, userId));
+          await tx
+            .update(users)
+            .set({ emailVerifiedAt: sql`now()` })
+            .where(eq(users.id, userId));
+        }
+      } else {
+        const [created] = await tx
+          .insert(users)
+          .values({ email, emailVerifiedAt: sql`now()` })
+          .returning({ id: users.id });
+        userId = created.id;
+      }
+
+      await tx.insert(identities).values({ userId, provider, subject });
+      return userId;
     });
   }
 

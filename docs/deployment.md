@@ -98,7 +98,7 @@ SMTP_URL=smtp://<user>:<password>@<smtp-host>:587
 ```
 
 At the OAuth providers (see [oauth.md](oauth.md)), add the production redirect URIs:
-- Google: `https://<DOMAIN>/api/v1/services/gmail/connection/callback`
+- Google: `https://<DOMAIN>/api/v1/services/gmail/connection/callback` and, for "Sign in with Google", `https://<DOMAIN>/api/v1/auth/oidc/google/callback`
 - Discord: `https://<DOMAIN>/api/v1/services/discord/connection/callback`
 
 ## 3. GitHub
