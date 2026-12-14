@@ -70,7 +70,6 @@ function InsertValueMenu({
   return (
     <MenuTrigger>
       <AriaButton
-        // Not the trigger of a ComboBox it may sit in.
         slot={null}
         aria-label={t('workflows.inspector.insertInto', { field })}
         className="flex h-7 min-w-7 cursor-default items-center justify-center rounded-md px-1.5 font-mono text-xs font-medium text-accent outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle"

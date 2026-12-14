@@ -48,7 +48,6 @@ export function HookedEdge({
       '.react-flow__edge-path',
     );
     if (!line) return;
-    // A move of the node mid-swing ends the swing on the new path.
     line.setAttribute('d', path);
     if (catchCount === 0 || played.current === catchCount) return;
     if (prefersReducedMotion() || !line.getTotalLength) return;

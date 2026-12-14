@@ -160,7 +160,6 @@ export function canConnect(
   } else if (outgoing.length > 0 || branch) {
     return false;
   }
-  // No cycle: the target must not lead back to the source.
   const stack = [target];
   const seen = new Set<string>();
   while (stack.length) {

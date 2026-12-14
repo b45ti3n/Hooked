@@ -8,7 +8,6 @@ import { expand } from 'dotenv-expand';
  * empty it.
  */
 export function loadTestEnv(): string {
-  // ${VAR} expanded as the server does. A missing file is fine (CI).
   expand(config({ path: ROOT_ENV_FILE, quiet: true }));
 
   const url = process.env.TEST_DATABASE_URL;
@@ -38,7 +37,6 @@ export function loadTestEnv(): string {
   process.env.GITHUB_CLIENT_SECRET ??= 'test-github-client-secret';
   process.env.GITHUB_APP_SLUG ??= 'area-test';
   process.env.GITHUB_WEBHOOK_SECRET ??= 'test-github-webhook-secret';
-  // The worker must not connect to Discord in tests.
   process.env.DISCORD_GATEWAY_ENABLED = 'false';
   return url;
 }

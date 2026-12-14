@@ -32,9 +32,7 @@ export class GoogleOAuthClient implements OAuthProvider {
     url.searchParams.set('state', request.state);
     url.searchParams.set('code_challenge', request.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
-    // Without it there is no refresh token, and the worker can't act after an hour.
     url.searchParams.set('access_type', 'offline');
-    // Google sends a refresh token only on a consent screen.
     url.searchParams.set('prompt', 'consent');
     return url.toString();
   }

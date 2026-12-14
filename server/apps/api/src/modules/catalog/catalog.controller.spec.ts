@@ -30,7 +30,6 @@ describe('CatalogController', () => {
 
     it('gives every service an icon the clients can show as an image', () => {
       for (const { icon } of catalogController.getCatalog().services) {
-        // An SVG shown through a data URL needs its namespace, and must stay inert.
         expect(icon.svg).toMatch(
           /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>.*<\/svg>$/s,
         );

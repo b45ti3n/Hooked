@@ -56,9 +56,6 @@ export function Select({
       <Button
         className={`${controlClass} flex cursor-default items-center justify-between gap-2 text-left`}
       >
-        {/* Only the label: by default the selected item's whole content is copied
-            here, its check mark included, which (an svg is a block) would make
-            a second line under the text. */}
         <SelectValue className="truncate data-[placeholder]:text-muted">
           {({ isPlaceholder, selectedText, defaultChildren }) =>
             isPlaceholder ? defaultChildren : selectedText

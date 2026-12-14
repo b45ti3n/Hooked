@@ -164,8 +164,6 @@ function ServiceNodeForm({
     const params = { ...node.params };
     if (value === undefined) delete params[key];
     else params[key] = value;
-    // A param whose choices depend on this one (a channel of the chosen
-    // server) no longer fits it.
     if (params[key] !== node.params[key]) {
       for (const [other, schema] of Object.entries(
         entry?.params.properties ?? {},

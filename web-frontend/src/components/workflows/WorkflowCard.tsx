@@ -140,7 +140,6 @@ export function WorkflowCard({
 
       {error && <FormAlert>{error}</FormAlert>}
 
-      {/* Above the card's link, so it stays clickable. */}
       <Switch
         isSelected={enabled}
         isDisabled={busy}

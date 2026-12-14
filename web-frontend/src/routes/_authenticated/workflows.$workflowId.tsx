@@ -31,7 +31,6 @@ export const Route = createFileRoute('/_authenticated/workflows/$workflowId')({
 function EditWorkflowPage() {
   const { catalog, workflow } = Route.useLoaderData();
   const { workflows } = Route.useRouteContext();
-  // A newer version from the server (after a conflict) starts the builder again.
   return (
     <WorkflowEditor
       key={`${workflow.id}:${workflow.version}`}

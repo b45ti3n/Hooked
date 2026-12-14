@@ -105,7 +105,6 @@ export function useParamOptions(
 
   useEffect(() => {
     if (!active || !optionsId || cached(key)) return;
-    // Not aborted on cleanup: other fields may be waiting for the same request.
     let live = true;
     const query = Object.fromEntries(new URLSearchParams(search));
     fetchShared(key, () => services.options(serviceId, optionsId, query)).then(

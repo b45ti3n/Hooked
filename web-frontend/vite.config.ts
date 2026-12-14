@@ -15,7 +15,6 @@ export default defineConfig(({ mode }) => {
   return {
     envDir,
     plugins: [
-      // Generates src/routeTree.gen.ts from src/routes/. Must come before react().
       tanstackRouter({
         target: 'react',
         autoCodeSplitting: true,

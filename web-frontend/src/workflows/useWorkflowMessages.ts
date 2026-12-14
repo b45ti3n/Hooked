@@ -39,7 +39,6 @@ export function useIssueMessage() {
     return t(`workflows.issues.${issue.code as IssueCode}`, {
       reference: `{{ ${String(params.reference ?? '')} }}`,
       max: Number(params.max ?? 50),
-      // The reference is shown as is, not escaped as HTML.
       interpolation: { escapeValue: false },
     });
   };

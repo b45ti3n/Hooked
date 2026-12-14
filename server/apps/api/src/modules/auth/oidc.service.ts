@@ -73,13 +73,10 @@ export class OidcService {
     const provider = this.providers.get(providerId);
     if (!provider) throw ApiError.notFound();
 
-    // 1. Three random secrets: the state (our ticket), the nonce (ties the ID token to this
-    //    flow) and the PKCE code verifier (only the server can trade the code).
     const state = generateToken();
     const nonce = generateToken();
     const codeVerifier = generateToken();
 
-    // 2. Remember the flow until the provider sends the user back. No user yet.
     await this.flows.create({
       stateHash: hashToken(state),
       purpose: 'login',
@@ -90,7 +87,6 @@ export class OidcService {
       expiresAt: new Date(Date.now() + FLOW_TTL_MS),
     });
 
-    // 3. The provider gets the SHA-256 of the verifier, never the verifier.
     return provider.authorizationUrl({
       redirectUri: this.redirectUri(provider.id),
       state,
@@ -109,7 +105,6 @@ export class OidcService {
   async callback(providerId: string, query: CallbackQuery): Promise<string> {
     let client: Client = 'web';
     try {
-      // 1. Find the flow by its state, and delete it: a state works only once.
       const flow = query.state
         ? await this.flows.consume(hashToken(query.state))
         : undefined;
@@ -118,7 +113,6 @@ export class OidcService {
       const result = await this.signIn(providerId, query, flow);
       if ('error' in result) return this.clientRedirect(client, result);
 
-      // 6. A one-time code for the client to swap for tokens: tokens never go in a URL.
       const code = generateToken();
       await this.loginCodes.create({
         codeHash: hashToken(code),
@@ -128,7 +122,6 @@ export class OidcService {
       });
       return this.clientRedirect(client, { code });
     } catch (error) {
-      // A bug or the database: the details go to the log, never to the redirect.
       this.logger.error(
         `Signing in with ${providerId} failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
       );
@@ -142,7 +135,6 @@ export class OidcService {
     query: CallbackQuery,
     flow: OAuthFlow | undefined,
   ): Promise<{ error: CallbackError } | { userId: string }> {
-    // 2. The flow must be a sign-in started at this provider, and still be valid.
     const provider = this.providers.get(providerId);
     if (
       !flow ||
@@ -156,12 +148,10 @@ export class OidcService {
       return { error: 'flow_expired' };
     }
 
-    // 3. The user refused on the provider's page.
     if (query.error || !query.code || !query.state) {
       return { error: 'access_denied' };
     }
 
-    // 4. Trade the code for an ID token, and check it.
     let identity;
     try {
       identity = await provider.identify(
@@ -186,11 +176,8 @@ export class OidcService {
       throw error;
     }
 
-    // An email the provider doesn't vouch for proves nothing: it must not reach the
-    // account of whoever owns that address.
     if (!identity.emailVerified) return { error: 'invalid_id_token' };
 
-    // 5. The account: the one linked, the one with this email, or a new one.
     const userId = await this.users.signInWithIdentity({
       provider: provider.id,
       subject: identity.subject,

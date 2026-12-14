@@ -75,11 +75,9 @@ export class AuthService {
     }
 
     const existing = await this.users.findAccountByEmail(email);
-    if (!existing) return; // Deleted in between: nothing to tell anyone.
+    if (!existing) return;
 
     if (existing.emailVerifiedAt === null && existing.passwordHash !== null) {
-      // Not confirmed yet: a fresh link. The stored password stays, so registering again
-      // can't take over an account that is waiting for its owner.
       await this.verificationTokens.replace(
         existing.id,
         verification.hash,

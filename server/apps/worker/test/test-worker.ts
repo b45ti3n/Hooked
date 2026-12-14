@@ -66,7 +66,6 @@ export async function createTestWorker(
   const url = process.env.DATABASE_URL!;
   const module = await Test.createTestingModule({
     imports: [
-      // The environment set by the e2e setup, as the worker reads it.
       ConfigModule.forRoot({
         isGlobal: true,
         ignoreEnvFile: true,
@@ -90,7 +89,6 @@ export async function createTestWorker(
       },
     ],
   }).compile();
-  // A failing poller is logged as a warning: some tests fail one on purpose.
   module.useLogger(['error']);
   await module.init();
 

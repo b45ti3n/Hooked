@@ -358,7 +358,7 @@ describe('Services (e2e)', () => {
 
     it('gives the date of the new consent when reconnecting', async () => {
       const ada = await signedIn();
-      await connect(ada.id, 'needs_reauth'); // Connected on 2026-12-07.
+      await connect(ada.id, 'needs_reauth');
       googleAccepts();
       const state = await start('web', ada);
       const before = Date.now();
@@ -370,7 +370,6 @@ describe('Services (e2e)', () => {
         response.body as { id: string; connection: Record<string, string> }[]
       ).find((service) => service.id === 'gmail');
       expect(gmail?.connection.status).toBe('active');
-      // The database's clock: a few seconds of margin.
       expect(
         new Date(gmail?.connection.connectedAt ?? 0).getTime(),
       ).toBeGreaterThan(before - 5_000);

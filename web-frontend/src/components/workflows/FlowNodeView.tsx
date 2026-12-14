@@ -58,7 +58,6 @@ function HookHandle({ nodeId }: { nodeId: string }) {
         width: HOOK.width,
         height: HOOK.height,
         transform: 'translateY(-50%)',
-        // The line wrapped around the eye takes the hook's colour too.
         ['--hook-line' as string]: 'currentColor',
       }}
     >

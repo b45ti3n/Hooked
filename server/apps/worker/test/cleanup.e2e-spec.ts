@@ -97,7 +97,6 @@ describe('Expired rows (e2e)', () => {
     await family('alive', '1 day');
 
     expect((await w.expiredRows.delete()).refreshTokens).toBe(2);
-    // The expired, replaced token stays with its family: presented again, it revokes it.
     expect(await left('refresh_tokens', 'token_hash')).toEqual([
       'alive-new',
       'alive-old',

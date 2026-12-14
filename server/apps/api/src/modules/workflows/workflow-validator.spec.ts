@@ -628,7 +628,6 @@ describe('createDefinitionValidator', () => {
     it('does not follow references through a broken graph', () => {
       const definition = example();
       definition.edges[0] = { from: 'trigger', to: 'ghost' };
-      // Everything after the broken edge is cut off, but no reference is reported.
       expect(errorsOf(definition).map((e) => [e.code, e.nodeId])).toEqual([
         ['unknown_node', undefined],
         ['unreachable_node', 'node_1'],

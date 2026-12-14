@@ -31,7 +31,6 @@ export class GoogleOidcClient implements OidcProvider {
   constructor(config: ConfigService<Env, true>) {
     this.clientId = config.get('GOOGLE_CLIENT_ID', { infer: true });
     const clientSecret = config.get('GOOGLE_CLIENT_SECRET', { infer: true });
-    // Google's metadata is written here instead of discovered, so starting needs no network.
     this.config = new oidc.Configuration(
       {
         issuer: GOOGLE_OIDC.issuer,
@@ -60,8 +59,6 @@ export class GoogleOidcClient implements OidcProvider {
   }
 
   async identify(callbackUrl: URL, checks: OidcChecks): Promise<OidcIdentity> {
-    // 1. The code and the PKCE verifier for tokens. openid-client checks the state, and the
-    //    ID token's `iss`, `aud`, `exp` and `nonce`.
     let idToken: string | undefined;
     try {
       const tokens = await oidc.authorizationCodeGrant(
@@ -80,8 +77,6 @@ export class GoogleOidcClient implements OidcProvider {
     }
     if (!idToken) throw new InvalidIdTokenError('No ID token');
 
-    // 2. Its signature, with Google's public keys. openid-client may skip it for a token
-    //    received straight from Google over TLS; AREA checks it anyway.
     let claims: Record<string, unknown>;
     try {
       ({ payload: claims } = await jwtVerify(idToken, this.keys, {
@@ -111,11 +106,10 @@ export class GoogleOidcClient implements OidcProvider {
 function classify(error: unknown): Error {
   if (error instanceof InvalidIdTokenError) return error;
   const providerFailed =
-    error instanceof TypeError || // fetch failed: Google unreachable
-    error instanceof oidc.ResponseBodyError || // Google refused the code
+    error instanceof TypeError ||
+    error instanceof oidc.ResponseBodyError ||
     error instanceof joseErrors.JWKSTimeout ||
     error instanceof joseErrors.JWKSInvalid ||
-    // The keys' URL didn't answer 200 or JSON.
     (error instanceof joseErrors.JOSEError &&
       error.code === 'ERR_JOSE_GENERIC') ||
     (error instanceof oidc.ClientError &&

@@ -41,7 +41,6 @@ describe('services page', () => {
     expect(await card('Timer')).toHaveTextContent('No account needed');
     expect(services.catalog).toHaveBeenCalledWith('en');
 
-    // One row per service, in the catalogue's order, each with its logo.
     const rows = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(
       rows.map((row) => within(row).getByRole('heading').textContent),

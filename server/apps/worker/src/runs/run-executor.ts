@@ -63,7 +63,6 @@ export class RunExecutor implements BeforeApplicationShutdown {
       claimed++;
       const execution: Promise<void> = this.execute(run)
         .catch((error: unknown) => {
-          // Recording failed: the run stays `running` until the sweeper fails it.
           this.logger.error(`Run ${run.id} stopped: ${String(error)}`);
         })
         .finally(() => this.inFlight.delete(execution));
@@ -84,7 +83,6 @@ export class RunExecutor implements BeforeApplicationShutdown {
    */
   async beforeApplicationShutdown(): Promise<void> {
     this.stopping = true;
-    // A failed round has already been logged by the scheduler.
     await this.claiming?.catch(() => undefined);
     await this.idle();
   }
@@ -100,7 +98,6 @@ export class RunExecutor implements BeforeApplicationShutdown {
 
     const result = await executeWorkflow(definition.data, run.triggerPayload, {
       reactions: this.registry,
-      // The owner's connection: a disconnected service fails its node, with the reason.
       accessToken: (serviceId) =>
         this.tokens.getAccessToken(workflow.userId, serviceId),
       timeoutMs: this.options.nodeTimeoutMs ?? DEFAULT_NODE_TIMEOUT_MS,

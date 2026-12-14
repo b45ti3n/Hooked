@@ -233,7 +233,6 @@ function sameTrigger(
     previous !== undefined &&
     previous.serviceId === next.serviceId &&
     previous.actionId === next.actionId &&
-    // jsonb doesn't keep the order of keys: compare the values.
     isDeepStrictEqual(previous.params, next.params)
   );
 }

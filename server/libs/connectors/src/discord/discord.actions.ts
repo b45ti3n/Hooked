@@ -69,7 +69,6 @@ function reactionFilters(
   try {
     return toEmoji(emoji) === data.emoji;
   } catch {
-    // An emoji the trigger can't name matches nothing.
     return false;
   }
 }

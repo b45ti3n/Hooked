@@ -43,7 +43,6 @@ export async function githubFetch<T>(
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': API_VERSION,
-    // GitHub refuses requests without one.
     'User-Agent': 'AREA',
   };
   if (request.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -79,7 +78,6 @@ function errorDetail(response: Response, body: unknown): string | undefined {
     message?: unknown;
     errors?: { message?: unknown; code?: unknown }[];
   };
-  // A 422 explains itself in `errors`: "A pull request already exists"…
   const first = Array.isArray(errors) ? errors[0] : undefined;
   const reason =
     typeof first?.message === 'string'

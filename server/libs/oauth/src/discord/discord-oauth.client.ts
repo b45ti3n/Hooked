@@ -39,11 +39,8 @@ export class DiscordOAuthClient implements OAuthProvider {
     url.searchParams.set('state', request.state);
     url.searchParams.set('code_challenge', request.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
-    // What the bot may do in the server it is added to.
     url.searchParams.set('permissions', DISCORD_BOT_PERMISSIONS.toString());
-    // Added to a server (0), not to the user's account.
     url.searchParams.set('integration_type', '0');
-    // Show the consent page each time, so reconnecting can add the bot to another server.
     url.searchParams.set('prompt', 'consent');
     return url.toString();
   }

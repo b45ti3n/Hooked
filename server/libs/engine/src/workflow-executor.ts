@@ -150,8 +150,6 @@ async function runReaction(
         : Promise.reject(
             new Error(`No credentials for the service ${node.service}`),
           );
-    // The timeout covers getting the token too. The connector passes the signal to its
-    // requests, so aborting it stops the reaction instead of letting it act later.
     const output = await untilAborted(
       handler(input, { accessToken, signal: timeout.signal }),
       timeout.signal,

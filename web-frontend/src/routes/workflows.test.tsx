@@ -131,7 +131,6 @@ describe('workflow builder', () => {
     );
     await choose('Service', 'Gmail');
     await choose('Trigger', 'New email');
-    // The trigger is still selected: the new reaction hangs from it.
     await userEvent.click(
       screen.getByRole('button', { name: 'Add a reaction' }),
     );
@@ -381,18 +380,15 @@ describe('choices from the account', () => {
       guildId: '111',
     });
 
-    // Another server: the channel of the first one doesn't fit anymore.
     await pick('Server', 'Other server');
     expect(field('Channel')).toHaveValue('');
     await pick('Channel', '#random');
 
-    // The node lists each field on its own line, with the label of its choice.
     const canvas = screen.getByLabelText('Workflow canvas');
     expect(within(canvas).getByText('Other server')).toBeInTheDocument();
     expect(within(canvas).getByText('#random')).toBeInTheDocument();
     expect(within(canvas).queryByText('444')).not.toBeInTheDocument();
 
-    // A reaction can take a value of the trigger instead of a choice.
     await userEvent.click(
       screen.getByRole('button', { name: 'Add a reaction' }),
     );

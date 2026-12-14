@@ -91,7 +91,6 @@ describe('gmailConnector', () => {
       expect(sent.init.headers).toMatchObject({
         Authorization: 'Bearer the-token',
       });
-      // The engine aborts it on timeout: the request must not outlive its node.
       expect(sent.init.signal).toBe(context.signal);
       expect(sent.headers.get('To')).toBe('ada@example.com');
       expect(sent.headers.get('Subject')).toBe('Hello');

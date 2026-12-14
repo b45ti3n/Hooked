@@ -247,7 +247,6 @@ describe('toGitHubPushEvents', () => {
       action: 'opened',
       pull_request: { ...pullRequest, ...viaArea },
     });
-    // Another App's issue still counts.
     one('issues', {
       action: 'opened',
       issue: { ...issue, performed_via_github_app: { slug: 'other' } },

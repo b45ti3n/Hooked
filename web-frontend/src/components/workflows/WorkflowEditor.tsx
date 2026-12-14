@@ -189,8 +189,6 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
     enableBeforeUnload: () => dirtyRef.current,
   });
 
-  // ---- Derived state -------------------------------------------------------
-
   const definition = useMemo(() => toDefinition(nodes, edges), [nodes, edges]);
   const nameIssue = !name.trim()
     ? t('workflows.editor.nameRequired')
@@ -233,8 +231,6 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
     },
     [nodes, catalog, t],
   );
-
-  // ---- Graph changes -------------------------------------------------------
 
   const onNodesChange = useCallback(
     (changes: NodeChange<FlowNode>[]) => {
@@ -387,8 +383,6 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
     [caught, catalog, issueCounts, readyIds, canAppend, append],
   );
 
-  // ---- Saving --------------------------------------------------------------
-
   const save = async () => {
     setAlert(null);
     if (issueCount > 0) {
@@ -475,8 +469,6 @@ function Editor({ catalog, api, workflow }: WorkflowEditorProps) {
       setAlert({ message: errorMessage(error) });
     }
   };
-
-  // ---- Layout --------------------------------------------------------------
 
   const globalIssues = showIssues ? issues.filter((i) => !i.nodeId) : [];
   const displayName = name.trim() || t('workflows.untitled');

@@ -28,7 +28,6 @@ export class UsersController {
   @ApiProblem(401, '`unauthenticated`')
   async profile(@CurrentUser() user: AuthenticatedUser): Promise<UserProfile> {
     const profile = await this.users.findProfile(user.id);
-    // The token outlived the account.
     if (!profile) throw ApiError.unauthenticated();
     return profile;
   }

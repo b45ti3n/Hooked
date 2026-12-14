@@ -40,12 +40,8 @@ export class ExpiredRows {
             sql`now() - make_interval(days => ${HOOK_EVENT_RETENTION_DAYS})`,
           ),
         ),
-      // A sign-in or a connection not finished in time.
       this.db.delete(oauthFlows).where(lt(oauthFlows.expiresAt, sql`now()`)),
-      // A sign-in code nobody swapped for tokens in time.
       this.db.delete(loginCodes).where(lt(loginCodes.expiresAt, sql`now()`)),
-      // Whole families, once even their newest token has expired: until then, a replaced
-      // token presented again must still be recognised, to revoke its family.
       this.db.delete(refreshTokens).where(
         inArray(
           refreshTokens.familyId,
@@ -56,7 +52,6 @@ export class ExpiredRows {
             .having(sql`max(${refreshTokens.expiresAt}) < now()`),
         ),
       ),
-      // A used link and an expired one get the same answer as an unknown one.
       this.db
         .delete(emailVerificationTokens)
         .where(

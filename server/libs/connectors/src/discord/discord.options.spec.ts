@@ -84,7 +84,6 @@ describe('Discord options', () => {
     ]);
     expect(ownerReads()).toHaveLength(1);
 
-    // Once answered, nothing is kept: the next check reads the permissions again.
     await options.channels({ guildId: '1' }, context);
     expect(ownerReads()).toHaveLength(2);
   });
