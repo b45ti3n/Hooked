@@ -73,7 +73,7 @@ mkdir ~/hooked
 
 ## 2. The production environment
 
-`~/hooked/.env` on the VM, readable only by its owner (`chmod 600`). It is never in the repository nor in GitHub.
+`~/hooked/.env` on the VM, readable only by its owner (`chmod 600`). It is never in the repository nor in GitHub. The api and worker containers get every variable of it, so a new server variable only needs a line here. `docker-compose.yml` sets the values that depend on the stack itself: `DATABASE_URL`, `API_URL`, `WEB_URL`, the ports, `NODE_ENV` and `TRUST_PROXY`. The `.env` can't override those.
 
 ```bash
 DOMAIN=<label>.<region>.cloudapp.azure.com
@@ -90,6 +90,10 @@ GOOGLE_CLIENT_SECRET=
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
 DISCORD_BOT_TOKEN=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+GITHUB_APP_SLUG=
+GITHUB_WEBHOOK_SECRET=      # openssl rand -hex 32
 
 # Required in production. Port 587: Azure blocks outbound port 25.
 # URL-encode the user and password (@ is %40).
