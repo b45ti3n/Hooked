@@ -10,15 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 #### Server
-- Workflow execution in the worker, with timer triggers and Discord reactions; connectors moved into their own folders under `libs/connectors` ([#115](https://github.com/b45ti3n/Hooked/pull/115)).
-- Gmail reactions and `/services` routes built on a shared OAuth library ([#116](https://github.com/b45ti3n/Hooked/pull/116)).
-- Refresh token rotation and logout routes ([#119](https://github.com/b45ti3n/Hooked/pull/119)).
-- Hourly cleanup of expired rows by the worker ([#119](https://github.com/b45ti3n/Hooked/pull/119)).
-- Structured logging with request IDs, secret redaction, and a `traceId` on 500 errors ([#120](https://github.com/b45ti3n/Hooked/pull/120)).
-- Type checking in CI and in the server `package.json` scripts ([#120](https://github.com/b45ti3n/Hooked/pull/120)).
-- Execution history routes and workflow enable/disable endpoints ([#124](https://github.com/b45ti3n/Hooked/pull/124)).
-- OpenAPI generation covering the MVP endpoints, with an automated test; response schemas grouped under a `dto/` folder ([#125](https://github.com/b45ti3n/Hooked/pull/125)).
-- Discord OAuth service ([#136](https://github.com/b45ti3n/Hooked/pull/136)).
+- Workflow execution in the worker, with timer triggers and Discord reactions; connectors moved into their own folders under `libs/connectors` ([#115](https://github.com/b45ti3n/Area/pull/115)).
+- Gmail reactions and `/services` routes built on a shared OAuth library ([#116](https://github.com/b45ti3n/Area/pull/116)).
+- Refresh token rotation and logout routes ([#119](https://github.com/b45ti3n/Area/pull/119)).
+- Hourly cleanup of expired rows by the worker ([#119](https://github.com/b45ti3n/Area/pull/119)).
+- Structured logging with request IDs, secret redaction, and a `traceId` on 500 errors ([#120](https://github.com/b45ti3n/Area/pull/120)).
+- Type checking in CI and in the server `package.json` scripts ([#120](https://github.com/b45ti3n/Area/pull/120)).
+- Execution history routes and workflow enable/disable endpoints ([#124](https://github.com/b45ti3n/Area/pull/124)).
+- OpenAPI generation covering the MVP endpoints, with an automated test; response schemas grouped under a `dto/` folder ([#125](https://github.com/b45ti3n/Area/pull/125)).
+- Discord OAuth service ([#136](https://github.com/b45ti3n/Area/pull/136)).
+- Sign in with Google (OpenID Connect): `/auth/providers`, `/auth/oidc/{provider}/authorize`, `/auth/oidc/{provider}/callback` and `/auth/oidc/exchange`, with the `login_codes` table.
 
 #### Web frontend
 - Services page: list catalogue services with the user's state, connect/disconnect OAuth 2.0 services, reconnect services in `needs_reauth`, add and remove services that need no account ([#117](https://github.com/b45ti3n/Hooked/pull/117)).

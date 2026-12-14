@@ -30,6 +30,17 @@ const serviceSchema = z
     id: z.string(),
     name: z.string(),
     description: z.string(),
+    icon: z
+      .object({
+        svg: z
+          .string()
+          .describe('A standalone SVG document, to show as an image'),
+        color: z
+          .string()
+          .regex(/^#[0-9a-f]{6}$/i)
+          .describe('Colour of the tile behind the icon, #rrggbb'),
+      })
+      .describe('The logo of the service'),
     auth: z.object({
       type: z.enum(['oauth2', 'none']),
       provider: z.string().optional(),

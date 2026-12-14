@@ -88,7 +88,6 @@ describe('ConnectionTokens', () => {
       Connection,
       { accessTokenEnc: string; refreshTokenEnc: string | undefined },
     ];
-    // The connection as read: the update is skipped if it changed since.
     expect(read).toBe(connection);
     expect(saved.accessTokenEnc).not.toContain('new-access');
     expect(decrypt(saved.accessTokenEnc, key)).toBe('new-access');

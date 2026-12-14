@@ -57,7 +57,6 @@ export class WorkflowsService {
     const { services } = catalog.getCatalog();
     this.check = createDefinitionValidator(catalog.getCatalog());
     const authByService = new Map(services.map((s) => [s.id, s.auth.type]));
-    // A service gone from the catalogue can't run either.
     this.needsConnection = (id) => authByService.get(id) !== 'none';
   }
 
@@ -111,7 +110,6 @@ export class WorkflowsService {
         trigger: triggerOf(definition),
       });
     } catch (error) {
-      // The access token outlived the account.
       if (isForeignKeyViolation(error)) throw ApiError.unauthenticated();
       throw error;
     }
@@ -168,7 +166,6 @@ export class WorkflowsService {
       return this.detail(userId, current);
     }
     const updated = await this.workflows.update(userId, id, input);
-    // Deleted in between.
     if (!updated) throw ApiError.notFound();
     return this.detail(userId, updated);
   }

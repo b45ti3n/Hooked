@@ -71,10 +71,19 @@ export interface ConditionOperator {
   operands: 1 | 2;
 }
 
+/** How a service is drawn: its logo, and the colour of the tile behind it. */
+export interface ServiceIcon {
+  /** A standalone SVG document. Shown as an image, never inlined, so it stays inert. */
+  svg: string;
+  /** `#rrggbb`: the solid tile behind the logo, as on the brand's app icon. */
+  color: string;
+}
+
 export interface ServiceDefinition {
   id: string;
   name: string;
   description: string;
+  icon: ServiceIcon;
   auth: ServiceAuth;
   actions: ActionDefinition[];
   reactions: ReactionDefinition[];

@@ -1,4 +1,5 @@
 import { MAX_BAN_DELETE_HOURS, MAX_TIMEOUT_MINUTES } from '@app/connectors';
+import { DISCORD_ICON } from '../catalog.icons.js';
 import type {
   ActionDefinition,
   ReactionDefinition,

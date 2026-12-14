@@ -64,6 +64,18 @@ describe('Expired rows (e2e)', () => {
     expect(await left('oauth_flows', 'state_hash')).toEqual(['pending']);
   });
 
+  it('deletes the expired sign-in codes', async () => {
+    await w.db.query(
+      `INSERT INTO login_codes (code_hash, user_id, client, expires_at) VALUES
+         ('expired', $1, 'web', now() - interval '1 second'),
+         ('pending', $1, 'web', now() + interval '30 seconds')`,
+      [userId],
+    );
+
+    expect((await w.expiredRows.delete()).loginCodes).toBe(1);
+    expect(await left('login_codes', 'code_hash')).toEqual(['pending']);
+  });
+
   it('deletes a refresh token family once its newest token has expired', async () => {
     /** A family of two tokens: `old`, replaced by `new`. */
     async function family(name: string, newExpiresIn: string) {
@@ -85,7 +97,6 @@ describe('Expired rows (e2e)', () => {
     await family('alive', '1 day');
 
     expect((await w.expiredRows.delete()).refreshTokens).toBe(2);
-    // The expired, replaced token stays with its family: presented again, it revokes it.
     expect(await left('refresh_tokens', 'token_hash')).toEqual([
       'alive-new',
       'alive-old',
@@ -111,6 +122,7 @@ describe('Expired rows (e2e)', () => {
     expect(await w.expiredRows.delete()).toEqual({
       hookEvents: 0,
       oauthFlows: 0,
+      loginCodes: 0,
       refreshTokens: 0,
       emailVerificationTokens: 0,
     });

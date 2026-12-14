@@ -43,7 +43,6 @@ describe('Discord listeners', () => {
     expect(match({ channelId: '201' })).toBe(false);
     expect(match({ authorId: '301' })).toBe(false);
     expect(match({ keyword: 'rollback' })).toBe(false);
-    // Blank filters, as forms send them, filter nothing.
     expect(match({ channelId: '', authorId: ' ', keyword: '' })).toBe(true);
   });
 

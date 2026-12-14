@@ -153,20 +153,31 @@ Every other variable has a working default. Each one is described in [`.env.exam
 docker compose up -d --build
 ```
 
-The `migrate` service brings the database schema up to date and exits. Then the `api`, `worker` and `web` services start:
+The first build of the Android app takes several minutes. To start only the server and the web client, run `make no-mobile` (or `docker compose up -d --build api worker web`). `make down` stops everything.
+
+The `migrate` service applies the database migrations and exits, then the `api` and `worker` services start. Once they are up:
 
 | Service | URL |
 |---|---|
 | Web client | http://localhost:8081 |
 | API | http://localhost:8080/api/v1 |
 | API reference (Swagger UI) | http://localhost:8080/api/docs |
-| Mailpit, the emails sent by the server | http://localhost:8025 |
+| Android app (APK) | http://localhost:8081/client.apk |
+| Mailpit (emails sent by the server) | http://localhost:8025 |
 
 Register on the web client, then open Mailpit to follow the confirmation link. The ports come from `WEB_PORT`, `API_PORT` and `MAILPIT_UI_PORT` in `.env`.
 
 ## Local development
 
 To work on the code with hot reload, run PostgreSQL and Mailpit in Docker and the rest with pnpm.
+To install the Android app, see [Run the Android app after Docker Compose](#run-the-android-app-after-docker-compose).
+
+### Prerequisites
+
+- Docker with Docker Compose
+- Node.js 24 or later (see `.nvmrc`)
+- pnpm
+- Android Studio, to work on the Android app or run it on an emulator ([installation](#install-android-studio))
 
 **1. Database and email**
 
@@ -244,6 +255,101 @@ CI runs lint, type-check, build and unit tests for both projects, then the serve
 
 The OpenAPI description is committed as [`server/openapi.json`](server/openapi.json), and a test fails when it doesn't match the code. The contract for every route, with its errors, is in [docs/api.md](docs/api.md).
 
+### Install Android Studio
+
+Android Studio brings everything the app needs: the JDK, the Android SDK, `adb` and the emulator. It is needed to work on the app or to use an emulator. To only install the app on a phone, skip to [On a phone](#on-a-phone-same-wi-fi).
+
+1. **Download** the latest version from https://developer.android.com/studio and install it. An old version may refuse to open the project (it uses the Android Gradle Plugin 9.5.3).
+   - Linux: extract the archive, then start `studio`:
+
+     ```bash
+     sudo tar -xzf android-studio-*.tar.gz -C /opt
+     /opt/android-studio/bin/studio
+     ```
+
+   - macOS and Windows: run the installer.
+2. **First start**: keep the *Standard* setup and accept the licences. It downloads the SDK.
+3. **SDK**: in *Tools → SDK Manager → SDK Platforms*, check **Android 17 (API 37)**. In *SDK Tools*, check *Android SDK Platform-Tools* (`adb`) and *Android Emulator*. Click *Apply*.
+4. **Emulator**: in *Tools → Device Manager*, click **+**, *Create Virtual Device*, choose a phone (*Medium Phone* for example) and an API 37 image, then *Finish*.
+5. **Project**: *File → Open*, choose the **`mobile-frontend`** folder, not the root of the repository. Wait for the Gradle sync to finish.
+6. **Terminal**: add `adb` and the JDK to your shell (`~/.zshrc` or `~/.bashrc`), then open a new terminal. On Linux:
+
+   ```bash
+   export JAVA_HOME=/opt/android-studio/jbr
+   export PATH="$PATH:$HOME/Android/Sdk/platform-tools"
+   ```
+
+   On macOS, the SDK is in `~/Library/Android/sdk`; on Windows, in `%LOCALAPPDATA%\Android\Sdk`.
+
+On Linux, the emulator needs KVM. If it doesn't start or is very slow, run `sudo usermod -aG kvm $USER`, then log out and in again.
+
+### Run the Android app after Docker Compose
+
+Docker Compose starts the server and **builds** the app, but doesn't run it: it has to be installed on an emulator or a phone. The `mobile` container shows `Exited (0)` once the build is done, which is normal.
+
+```bash
+make                     # or: docker compose up -d --build
+docker compose ps -a     # api and web are "Up", mobile is "Exited (0)"
+```
+
+The app is a debug build. The address of the server, `MOBILE_SERVER_URL` in `.env`, is compiled into it: the default only works on an emulator running on the same PC. The ports below are the defaults of `.env`.
+
+#### On the emulator
+
+1. Start the emulator: *Device Manager → ▶*.
+2. Download the app and install it:
+
+   ```bash
+   curl -o /tmp/client.apk http://localhost:8081/client.apk
+   adb install -r /tmp/client.apk
+   ```
+
+3. Open **Area** in the list of apps. At the first sign-in, tap **Allow** when Android asks about nearby devices.
+
+#### On a phone (same Wi-Fi)
+
+1. In `.env`, set the address of the PC (`hostname -I` on Linux shows it):
+
+   ```
+   MOBILE_SERVER_URL=http://<IP of the PC>:8080
+   ```
+
+2. Build the app again: `docker compose up -d --build mobile`.
+3. On the phone, open `http://<IP of the PC>:8081/client.apk`, download the file and install it. Android asks to allow installs from the browser.
+
+The IP can change with the network: start again from step 1 when it does.
+
+#### From Android Studio
+
+To work on the app. It uses the server started by Docker Compose, without the APK built by Docker:
+
+1. Start the server and the web client only: `make no-mobile`.
+2. Open `mobile-frontend` in Android Studio, choose the emulator in the toolbar and click **Run ▶**.
+
+`./gradlew installDebug` in `mobile-frontend/` does the same from a terminal. These builds don't read `.env`: the server address is `serverUrl` in `mobile-frontend/gradle.properties`.
+
+#### Create an account
+
+The app can't create one yet:
+
+1. Sign up on the web client, http://localhost:8081.
+2. Open the link of the confirmation email in Mailpit, http://localhost:8025.
+3. Sign in on the app with the same email and password. The list is empty until you create a workflow on the web client.
+
+#### Problems
+
+| Symptom | Fix |
+|---|---|
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The app was installed from the other source (Docker or Android Studio), which signs it with another key. Run `adb uninstall com.area`, then install again |
+| `adb: no devices/emulators found` | Start the emulator first, and check with `adb devices` |
+| "Can't reach the server" | Check that http://localhost:8080/api/health/live answers on the PC, that the app was built with the right server address, and that the "nearby devices" permission is allowed (*Settings → Apps → Area → Permissions*) |
+| The phone can't open the download page | Some networks (schools, for example) block devices from reaching each other. Use the phone's hotspot, and set the PC's new IP |
+| http://localhost:8081/client.apk gives a 404 | The app isn't built: run `make`, and read the build errors it prints if it fails |
+| `JAVA_HOME is not set` | See step 6 of the installation |
+| Names in red in Android Studio, but the app builds | *File → Sync Project with Gradle Files*, then *Build → Assemble Project* |
+
+## Public API
+
 ## Deployment
 
 Production runs at **https://hooked.swedencentral.cloudapp.azure.com**, on an Azure VM with Docker Compose. Caddy serves it over HTTPS: `/api/*` goes to the API and everything else to the web client.
@@ -279,7 +385,26 @@ The CD workflow builds the `api`, `worker`, `migrate` and `web` images, pushes t
 
 ## Documentation
 
-| Document | Content |
+| Document | Content | Status |
+|---|---|---|
+| [Project management](docs/project_management.md) | Method, tools, roles, sprints, conventions | Available |
+| [Technology choices](docs/technology_choices.md) | Comparison and final choice for front-end, back-end and persistence | Available |
+| [Back-end technology selection](docs/backend_technology_selection.md) | Server needs, criteria, spike evidence, resulting stack, security, risks | Available |
+| [Architecture decisions](docs/adr/) | Important decisions, alternatives considered, consequences and later revisions | Available: [ADR 0001 to 0012](docs/adr/README.md) |
+| Workflow model and failure semantics | How workflows run and what happens when they fail | TODO |
+| [Data model](docs/data-model.md) | Tables, relations, design and security choices, how external identities are linked to local users, how to change the schema | Available |
+| [Connectors](docs/connectors.md) | Connector contract, lifecycle, rules, existing connectors, how to add one | Available |
+| [Worker](docs/worker.md) | How workflows run: the run queue, trigger polling (cursors kept across restarts, no duplicate runs), the engine, stuck runs | Available |
+| [OAuth2 connections](docs/oauth.md) | Connecting a service with OAuth2, token encryption, token refresh, Google setup | Available |
+| [Deployment](docs/deployment.md) | Production on an Azure VM, the CD workflow, secrets, operating and rolling back | Available |
+| `HOWTOCONTRIBUTE.md` | How to add a Service, an Action, a REAction or a workflow node | TODO |
+| Accessibility audit report | Method, tools, screens, findings (WCAG AA) | TODO |
+
+## Project management
+
+We work with Scrum in one-week sprints. Planning, issues, pull requests and reviews all live on GitHub, in the GitHub Project "Area".
+
+| Topic | Rule |
 |---|---|
 | [Architecture](docs/architecture.md) | Components, flows, guarantees, how to extend the server |
 | [HTTP API](docs/api.md) | Every route, its body, its responses and its errors |

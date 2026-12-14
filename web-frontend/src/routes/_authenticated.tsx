@@ -30,7 +30,7 @@ function AppShell() {
     return (
       <div className="flex h-screen flex-col md:flex-row">
         <AppSidebar />
-        <main className="on-canvas flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-canvas text-on-canvas lg:overflow-hidden">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-canvas text-on-canvas lg:overflow-hidden">
           <Outlet />
         </main>
       </div>
@@ -39,7 +39,7 @@ function AppShell() {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <AppSidebar />
-      <main className="on-canvas flex-1 bg-canvas px-4 py-8 text-on-canvas md:px-10">
+      <main className="isolate flex-1 bg-canvas px-4 py-8 text-on-canvas md:px-10 md:py-10">
         <div className="mx-auto w-full max-w-6xl">
           <Outlet />
         </div>

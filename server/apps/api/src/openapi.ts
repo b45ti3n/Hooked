@@ -27,7 +27,6 @@ const config = new DocumentBuilder()
  */
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const document = SwaggerModule.createDocument(app, config);
-  // Referenced by `@ApiProblem()` responses, which no decorator registers.
   document.components = {
     ...document.components,
     schemas: {

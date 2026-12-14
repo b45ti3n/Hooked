@@ -107,7 +107,6 @@ function messageBody(
     throw new Error('buttonLabel and buttonId go together');
   }
   if (label !== undefined) {
-    // An action row (1) holding one primary (1) button (2).
     body.components = [
       {
         type: 1,
@@ -124,7 +123,6 @@ function messageBody(
     if (replyTo !== undefined) {
       body.message_reference = {
         message_id: replyTo,
-        // A reply to a deleted message still goes out, as a plain message.
         fail_if_not_exists: false,
       };
     }

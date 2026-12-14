@@ -182,13 +182,13 @@ The code is in `server/libs/connectors/src/github/`:
 | `github.connector.ts` | Assembles the connector; `canAccessRepo`, the `push.canWatch` check |
 | `github.api.ts` | `githubFetch` (`https://api.github.com`, as the user), and the checks of repositories, refs, paths and workflows |
 | `github.events.ts` | Webhook deliveries to `PushEvent`s (`toGitHubPushEvents`) |
-| `github.actions.ts` | The listeners: the filters of each Action, and the access each one needs |
+| `github.actions.ts` | The listeners: the filters of each Action |
 | `github.reactions.ts` | The REActions |
 | `github.options.ts` | The `repos` and `workflows` choices |
 
 **How events arrive.** GitHub sends the webhooks of every installation of the App to one URL, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into at most one `PushEvent` scoped by repository (`owner/name` in lower case), and hands it to the same `EventDispatcher` as Discord's (`@app/events`), which records it and queues the runs. Nothing is polled. The key is `delivery:<X-GitHub-Delivery>`: a redelivery starts nothing.
 
-**Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). By default, seeing the repository is enough, as on GitHub. Dependabot and code scanning alerts need write access, and secret scanning alerts need admin access (the listener's `access`: `write`, `admin`).
+**Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). Seeing the repository is enough, as on GitHub: no GitHub Action asks for more (a listener's `access` could ask for `write` or `admin`).
 
 **No loops.** What Hooked itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes, branches and releases carry no such mark (see [Not covered yet](#not-covered-yet)).
 
@@ -206,19 +206,13 @@ The code is in `server/libs/connectors/src/github/`:
 | `issue_opened`, `issue_closed`, `issue_reopened` | `issues` | | `number`, `title`, `body`, `url`, `author`, `state`, `labels` (comma-separated); `stateReason` when closed |
 | `issue_assigned`, `issue_labeled` | `issues` `assigned`, `labeled` | `assignee`, `label` | Same, and `assignee` or `label` |
 | `new_comment` | `issue_comment` `created` | `on` (`any`, `issue`, `pull_request`), `keyword` | `number`, `title`, `isPullRequest`, `commentId`, `body`, `url`, `author` |
-| `release_published` | `release` `published` | `includePrereleases` (default true) | `tag`, `name`, `body`, `url`, `prerelease`, `author` |
-| `workflow_run_completed` | `workflow_run` `completed` | `workflow` (name or file, `x-options: workflows`), `branch`, `conclusion` (`any`, `success`, `failure`: also timed out or could not start) | `workflow`, `workflowFile`, `runId`, `runNumber`, `conclusion`, `branch`, `commitSha`, `event`, `url`, `actor` |
 | `repo_starred` | `star` `created` | | `starredAt`, `stars` |
 | `repo_forked` | `fork` | | `fork`, `forkUrl`, `forks` |
-| `deployment_status` | `deployment_status` | `state` (`any`, `success`, `failure`, `error`, `pending`, `in_progress`, `queued`, `inactive`), `environment` | `state`, `environment`, `description`, `url`, `deploymentId`, `ref`, `sha` |
-| `dependabot_alert` (write) | `dependabot_alert` `created` | `minSeverity` (`any`, `low` … `critical`) | `number`, `severity`, `summary`, `package`, `ecosystem`, `url` |
-| `code_scanning_alert` (write) | `code_scanning_alert` `created` | `minSeverity` (`note`, `warning`, `error` count as low, medium, high) | `number`, `severity`, `rule`, `description`, `tool`, `ref`, `url` |
-| `secret_scanning_alert` (admin) | `secret_scanning_alert` `created` | | `number`, `secretType`, `secretTypeName`, `url`. The secret is never in the delivery |
 | `discussion_created` | `discussion` `created` | `category` | `number`, `title`, `body`, `url`, `author`, `category` |
 
 There is no "watch" Action: GitHub's `watch` event fires when someone **stars** a repository, and subscribing to a repository's notifications sends no webhook at all.
 
-**REActions**, all as the user. `repo` is `owner/name` (`x-options: repos`, any repository you can see for `fork_repo` and `star_repo`), and `number` is the number of an issue or a pull request, which share their numbers. Lists (`labels`, `assignees`, `reviewers`) are comma-separated. Outputs in brackets:
+**REActions**, all as the user. `repo` is `owner/name` (`x-options: repos`, any repository you can see for `star_repo`), and `number` is the number of an issue or a pull request, which share their numbers. Lists (`labels`, `assignees`, `reviewers`) are comma-separated. Outputs in brackets:
 
 - **`create_issue`** {`title`, `body`, `labels`, `assignees`}, **`close_issue`** {`number`, `reason`: `completed` or `not_planned`}, **`reopen_issue`** {`number`}. [`number`, `url`, `state`]
 - **`comment`** {`number`, `body`}: on an issue or a pull request. [`commentId`, `url`]
@@ -229,15 +223,10 @@ There is no "watch" Action: GitHub's `watch` event fires when someone **stars** 
 - **`request_review`** {`number`, `reviewers`, `teamReviewers`}: one of them at least. [`url`, `reviewers`]
 - **`create_branch`** {`branch`, `from` (default: the default branch)}: at the last commit of `from`. [`branch`, `sha`, `url`]
 - **`create_or_update_file`** {`path`, `content`, `message`, `branch`}: writes a whole text file of at most 1 MB in one commit, reading the current file first to replace it. [`created`, `commitSha`, `url`]
-- **`create_release`** {`tag`, `target`, `name`, `body`, `generateNotes`, `draft`, `prerelease`}. [`releaseId`, `tag`, `url`]
-- **`dispatch_workflow`** {`workflow` (file name, `x-options: workflows`), `ref` (default: the default branch), `inputs` (a JSON object)}: the workflow needs `on: workflow_dispatch`. [`workflow`, `ref`]
-- **`repository_dispatch`** {`eventType`, `payload` (a JSON object, `client_payload` in the workflows)}. [`eventType`]
 - **`create_repo`** {`name`, `description`, `org` (default: the user's account), `private` (default true), `autoInit` (default true)}. [`repo`, `url`, `cloneUrl`]
-- **`create_gist`** {`filename`, `content`, `description`, `public` (default false)}. [`gistId`, `url`]
-- **`fork_repo`** {`repo`, `organization`, `name`, `defaultBranchOnly` (default true)}: GitHub makes the fork in the background. [`repo`, `url`]
 - **`star_repo`** {`repo`}. [`repo`]
 - **`add_collaborator`** {`username`, `permission`: `pull`, `triage`, `push` (default), `maintain` or `admin`}: an invitation, which they accept. [`invited`: false when they already had access, `invitationUrl`]
-- A repository, a branch or tag, a path, a workflow and a login are checked before any call, then encoded into the URL segment by segment: `../../user` is refused.
+- A repository, a branch or tag, a path and a login are checked before any call, then encoded into the URL segment by segment: `../../user` is refused.
 - Fails with `GitHub answered <status>: <GitHub's message>` (`422: Validation Failed: A pull request already exists for …`), and `GitHub answered 401: the access token was refused`.
 
 ### Gmail
@@ -258,7 +247,7 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 
 1. Write `<service>/<service>.connector.ts` in `server/libs/connectors/src/`, one folder per service: a `Connector` whose `serviceId` and REAction ids match the catalogue.
 2. Add it to the list built in the `ConnectorRegistry` constructor (`connector.registry.ts`). A connector that needs an app secret is a factory (`createDiscordConnector({ botToken })`); the secret goes in `ConnectorSecrets` and `ConnectorsModule`.
-3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet.
+3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (an SVG and a colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes.
 4. For an OAuth service, set `auth` with its provider and scopes, and call `context.accessToken()` in the handlers. A new provider is added to `@app/oauth` (`OAuthProviders`).
 5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route).
 6. For a param that refers to something in the user's account (a channel, a folder), give it `x-options` (and `x-options-params` for the params it depends on) in the catalogue, and add the matching provider to the connector's `options`. The web builder then shows a list fed by `GET /services/{serviceId}/options/{optionsId}`: no frontend change, it reads all of this from the catalogue.

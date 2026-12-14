@@ -43,7 +43,6 @@ export class GitHubOAuthClient implements OAuthProvider {
     url.searchParams.set('state', request.state);
     url.searchParams.set('code_challenge', request.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
-    // No `scope`: a GitHub App's permissions are set in its settings.
     return url.toString();
   }
 

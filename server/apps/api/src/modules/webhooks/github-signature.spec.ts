@@ -6,7 +6,6 @@ describe('isSignedByGitHub', () => {
   const body = Buffer.from('Hello, World!');
 
   it("accepts GitHub's own example", () => {
-    // From GitHub's documentation on validating webhook deliveries.
     expect(
       isSignedByGitHub(
         secret,

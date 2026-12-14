@@ -22,9 +22,35 @@ const CACHE_MS = 5 * 60 * 1000;
 
 const cache = new Map<string, { at: number; options: ServiceOption[] }>();
 
+/**
+ * Requests on their way, by key. Every node on the canvas and the settings
+ * panel may want the same choices at once: they share one request.
+ */
+const pending = new Map<string, Promise<ServiceOption[]>>();
+
 /** Forgets every fetched choice. For tests. */
 export function clearOptionsCache(): void {
   cache.clear();
+  pending.clear();
+}
+
+/** The choices of `key`: the request already on its way, or a new one. */
+function fetchShared(
+  key: string,
+  request: () => Promise<ServiceOption[]>,
+): Promise<ServiceOption[]> {
+  const inFlight = pending.get(key);
+  if (inFlight) return inFlight;
+  const promise = request()
+    .then((options) => {
+      cache.set(key, { at: Date.now(), options });
+      return options;
+    })
+    .finally(() => {
+      if (pending.get(key) === promise) pending.delete(key);
+    });
+  pending.set(key, promise);
+  return promise;
 }
 
 function cached(key: string): ServiceOption[] | undefined {
@@ -49,6 +75,7 @@ function isConcrete(value: unknown): value is string {
  * `GET /services/{serviceId}/options/{optionsId}` (docs/api.md, section 7)
  * with the sibling params named by `x-options-params`. Fetches again when one
  * of them changes. Works for any service: the catalogue says what to fetch.
+ * Fields asking for the same choices at once share one request.
  *
  * @param serviceId The node's service.
  * @param schema The param's JSON Schema.
@@ -78,17 +105,14 @@ export function useParamOptions(
 
   useEffect(() => {
     if (!active || !optionsId || cached(key)) return;
-    const controller = new AbortController();
+    let live = true;
     const query = Object.fromEntries(new URLSearchParams(search));
-    services.options(serviceId, optionsId, query, controller.signal).then(
+    fetchShared(key, () => services.options(serviceId, optionsId, query)).then(
       (options) => {
-        cache.set(key, { at: Date.now(), options });
-        if (!controller.signal.aborted) {
-          setFetched({ key, state: { status: 'ready', options } });
-        }
+        if (live) setFetched({ key, state: { status: 'ready', options } });
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) {
+        if (live) {
           setFetched({
             key,
             state: { status: 'error', code: servicesErrorCode(error) },
@@ -96,7 +120,9 @@ export function useParamOptions(
         }
       },
     );
-    return () => controller.abort();
+    return () => {
+      live = false;
+    };
   }, [active, key, optionsId, search, serviceId, reloads, services]);
 
   const reload = () => {

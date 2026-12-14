@@ -146,7 +146,7 @@ Same language and good docs, but no structure (C7) and no worker model (C4). Nes
 | Database access | Drizzle ORM + `pg`, schema in `libs/database/src/schema/`, drizzle-kit migrations | Typed queries, schema in TypeScript, versioned SQL. See [data-model.md](data-model.md) | In place |
 | Background jobs | Queue in PostgreSQL: the `runs` table, claimed with `FOR UPDATE SKIP LOCKED`, processed by `apps/worker` | No Redis or RabbitMQ for the MVP: one less service. Proven in the [PostgreSQL spike](../poc/database/postgreSQL/SPIKE_REPORT.md) | In place ([worker.md](worker.md)) |
 | Scheduling (polling hooks) | `@nestjs/schedule` in the worker; each workflow's `hook_state` row is locked (`SKIP LOCKED`) so one instance polls it | N3 | In place ([worker.md](worker.md#polling-triggers)) |
-| Authentication | Local accounts: argon2id passwords (`@node-rs/argon2`), JWT access tokens (`@nestjs/jwt`, HS256), one global guard with `@Public()` routes, emails through `@nestjs/mail`. OIDC: `openid-client` | N2 | Local accounts in place, OIDC planned |
+| Authentication | Local accounts: argon2id passwords (`@node-rs/argon2`), JWT access tokens (`@nestjs/jwt`, HS256), one global guard with `@Public()` routes, emails through `@nestjs/mail`. OIDC: `openid-client`, with `jose` checking the ID token's signature | N2 | Local accounts and Google sign-in in place |
 | Configuration | `@nestjs/config`, from environment variables, validated with Zod at startup | Secrets never in the repository; the API refuses to start with a missing or wrong variable | In place |
 | Logging | pino (`nestjs-pino`, `pino-http`) | Structured JSON logs; tokens redacted | In place |
 | Tests | Vitest (unit beside the code, e2e in `test/`), Supertest | Nest 12 default; fast | In place |

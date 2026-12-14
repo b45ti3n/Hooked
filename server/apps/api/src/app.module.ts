@@ -24,7 +24,6 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ROOT_ENV_FILE,
-      // ${VAR} in a value is replaced by VAR: DATABASE_URL is built from POSTGRES_*.
       expandVariables: true,
       validate: validateEnv,
     }),
@@ -39,7 +38,6 @@ import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
         url: config.get('DATABASE_URL', { infer: true }),
       }),
     }),
-    // Only on the routes marked @RateLimited(): RateLimitGuard isn't global.
     ThrottlerModule.forRoot({ throttlers: RATE_LIMITS, setHeaders: false }),
     AppMailModule,
     AuthModule,

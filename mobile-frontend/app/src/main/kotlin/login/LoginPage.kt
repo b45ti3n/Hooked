@@ -1,5 +1,8 @@
 package com.hooked.login
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,20 +14,20 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,13 +55,25 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-import com.hooked.R
-import com.hooked.theme.HookedTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.area.AppViewModelFactory
+import com.area.BuildConfig
+import com.area.R
+import com.area.api.SESSION_EXPIRED
+import com.area.theme.HookedTheme
 
 @Composable
-fun LoginPage(onLogin: () -> Unit) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+fun LoginPage(
+    sessionExpired: Boolean,
+    viewModel: LoginViewModel = viewModel(factory = AppViewModelFactory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val localNetworkRequest = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        if (granted) viewModel.login() else viewModel.onLocalNetworkDenied()
+    }
+    val message = state.error ?: SESSION_EXPIRED.takeIf { sessionExpired }
     val colors = HookedTheme.colors
 
     Box(
@@ -75,6 +91,8 @@ fun LoginPage(onLogin: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
@@ -96,23 +114,34 @@ fun LoginPage(onLogin: () -> Unit) {
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(16.dp))
+                if (message != null) {
+                    Text(message, color = colors.danger, fontSize = 14.sp)
+                    Spacer(Modifier.height(16.dp))
+                }
                 LoginField(
                     label = "Email",
-                    value = email,
-                    onValueChange = { email = it },
+                    value = state.email,
+                    onValueChange = viewModel::onEmailChange,
                     keyboardType = KeyboardType.Email
                 )
                 Spacer(Modifier.height(16.dp))
                 LoginField(
                     label = "Password",
-                    value = password,
-                    onValueChange = { password = it },
+                    value = state.password,
+                    onValueChange = viewModel::onPasswordChange,
                     keyboardType = KeyboardType.Password,
                     visualTransformation = PasswordVisualTransformation()
                 )
                 Spacer(Modifier.height(16.dp))
                 Button(
-                    onClick = onLogin,
+                    onClick = {
+                        if (needsLocalNetworkPermission(context, BuildConfig.SERVER_URL)) {
+                            localNetworkRequest.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                        } else {
+                            viewModel.login()
+                        }
+                    },
+                    enabled = !state.submitting,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(6.dp)
                 ) {

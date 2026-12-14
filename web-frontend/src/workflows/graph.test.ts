@@ -4,10 +4,13 @@ import { testWorkflow } from '../test/fakeWorkflowsApi';
 import {
   bridgeEdges,
   canConnect,
+  createNode,
   emptyDefinition,
   makeEdge,
+  matchesQuery,
   moveEarlier,
   nextReactionId,
+  nodeChoices,
   referencesFor,
   toDefinition,
   toFlow,
@@ -70,9 +73,9 @@ describe('toFlow / toDefinition', () => {
     );
   });
 
-  it('keeps the trigger from being deleted', () => {
+  it('lets the trigger be deleted, to replace it with another', () => {
     const { nodes } = toFlow(branched);
-    expect(nodes.find((n) => n.id === 'trigger')!.deletable).toBe(false);
+    expect(nodes.find((n) => n.id === 'trigger')!.deletable).toBeUndefined();
   });
 });
 
@@ -143,7 +146,17 @@ describe('validateDefinition', () => {
   it('asks for a trigger and a reaction on a new workflow', () => {
     expect(
       validateDefinition(emptyDefinition(), testCatalog).map((i) => i.code),
-    ).toEqual(['no_reaction', 'missing_action']);
+    ).toEqual(['trigger_count', 'no_reaction']);
+  });
+
+  it('only asks for the trigger when there is none, not to link every node', () => {
+    const definition: WorkflowDefinition = {
+      nodes: [reaction('node_1')],
+      edges: [],
+    };
+    expect(
+      validateDefinition(definition, testCatalog).map((i) => i.code),
+    ).toEqual(['trigger_count']);
   });
 
   it('points at missing params, unlinked nodes and bad references', () => {
@@ -272,5 +285,84 @@ describe('moveEarlier', () => {
   it("can't move a reaction before the trigger", () => {
     const { nodes, edges } = toFlow(chain);
     expect(moveEarlier('node_1', nodes, edges)).toBeNull();
+  });
+});
+
+describe('nodeChoices', () => {
+  const allowAll = { trigger: true, condition: true };
+
+  it('lists every trigger, then every reaction, then the condition', () => {
+    expect(
+      nodeChoices(testCatalog, allowAll, 'Condition', 'A test').map(
+        (e) => e.key,
+      ),
+    ).toEqual([
+      'trigger:gmail:new_email',
+      'trigger:timer:every_day',
+      'reaction:gmail:send_email',
+      'condition',
+    ]);
+  });
+
+  it('leaves out what the workflow can no longer take', () => {
+    expect(
+      nodeChoices(
+        testCatalog,
+        { trigger: false, condition: false },
+        'Condition',
+        'A test',
+      ).map((e) => e.key),
+    ).toEqual(['reaction:gmail:send_email']);
+  });
+});
+
+describe('matchesQuery', () => {
+  it('keeps every node of a service from its name, in any case', () => {
+    expect(matchesQuery('Discord Send a message Reaction', 'discord')).toBe(
+      true,
+    );
+    expect(matchesQuery('Gmail Send an email Reaction', 'discord')).toBe(false);
+  });
+
+  it('needs every word, in any order, and ignores accents', () => {
+    expect(matchesQuery('Discord Send a message', 'message discord')).toBe(
+      true,
+    );
+    expect(matchesQuery('Discord Send a message', 'discord email')).toBe(false);
+    expect(matchesQuery('Déclencheur Gmail', 'declencheur')).toBe(true);
+    expect(matchesQuery('Anything', '  ')).toBe(true);
+  });
+});
+
+describe('createNode', () => {
+  it('gives the trigger its fixed id, and a reaction the first free one', () => {
+    const nodes = [{ id: 'trigger' }, { id: 'node_1' }];
+    expect(
+      createNode(
+        { kind: 'trigger', service: 'gmail', action: 'new_email' },
+        [],
+        'contains',
+      ),
+    ).toEqual({
+      id: 'trigger',
+      type: 'trigger',
+      service: 'gmail',
+      action: 'new_email',
+      params: {},
+    });
+    expect(
+      createNode(
+        { kind: 'reaction', service: 'gmail', reaction: 'send_email' },
+        nodes,
+        'contains',
+      ),
+    ).toMatchObject({ id: 'node_2', reaction: 'send_email' });
+    expect(createNode({ kind: 'condition' }, nodes, 'contains')).toEqual({
+      id: 'condition',
+      type: 'condition',
+      left: '',
+      operator: 'contains',
+      right: '',
+    });
   });
 });

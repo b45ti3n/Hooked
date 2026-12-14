@@ -27,18 +27,12 @@ import {
   type VerifyEmailInput,
   verifyEmailSchema,
 } from './dto/verify-email.dto.js';
-import { AuthService, type SignedIn } from './auth.service.js';
+import { AuthService } from './auth.service.js';
+import { answer, type LoginResponse } from './signed-in.response.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { RateLimited } from '../../common/decorators/rate-limited.decorator.js';
 import { ApiProblem } from '../../common/decorators/api-problem.decorator.js';
 import { registeredSchema, signedInSchema } from './dto/auth.responses.js';
-
-interface LoginResponse {
-  accessToken: string;
-  expiresIn: number;
-  /** Only for `client: "mobile"`. The web client gets it in the `area_refresh` cookie. */
-  refreshToken?: string;
-}
 
 @ApiTags('auth')
 @Public()
@@ -48,7 +42,6 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.ACCEPTED)
-  // Each request sends an email: few per address, so nobody's inbox gets flooded.
   @RateLimited({ email: { limit: 3, ttl: hours(1) } })
   @ApiOperation({
     summary: 'Create an account and send the confirmation email',
@@ -110,7 +103,6 @@ export class AuthController {
     description:
       'Web: no body, the `area_refresh` cookie. Mobile: `{ "refreshToken": "…" }`. The answer is the one of `/auth/login`.',
   })
-  // Web clients send no body: the token is in the cookie.
   @ApiBody({ required: false })
   @ApiResponse({
     status: 200,
@@ -154,22 +146,6 @@ export class AuthController {
       response.clearCookie(REFRESH_COOKIE, REFRESH_COOKIE_OPTIONS);
     }
   }
-}
-
-/** The body of a sign-in: the refresh token in it for mobile, in a cookie for web. */
-function answer(signedIn: SignedIn, response: Response): LoginResponse {
-  const body = {
-    accessToken: signedIn.accessToken,
-    expiresIn: signedIn.expiresIn,
-  };
-  if (signedIn.client === 'mobile') {
-    return { ...body, refreshToken: signedIn.refreshToken };
-  }
-  response.cookie(REFRESH_COOKIE, signedIn.refreshToken, {
-    ...REFRESH_COOKIE_OPTIONS,
-    expires: signedIn.refreshTokenExpiresAt,
-  });
-  return body;
 }
 
 /** The web client's refresh token, from the `Cookie` header. No cookie parser needed. */

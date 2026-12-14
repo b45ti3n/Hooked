@@ -75,11 +75,9 @@ export class AuthService {
     }
 
     const existing = await this.users.findAccountByEmail(email);
-    if (!existing) return; // Deleted in between: nothing to tell anyone.
+    if (!existing) return;
 
     if (existing.emailVerifiedAt === null && existing.passwordHash !== null) {
-      // Not confirmed yet: a fresh link. The stored password stays, so registering again
-      // can't take over an account that is waiting for its owner.
       await this.verificationTokens.replace(
         existing.id,
         verification.hash,
@@ -142,16 +140,24 @@ export class AuthService {
       );
     }
 
-    // A sign-in starts a new family: the device's chain of refresh tokens.
+    return this.startSession(account.id, client);
+  }
+
+  /**
+   * Signs the user in on a new device, once something proved who they are (a password, an
+   * OIDC sign-in): an access token, and the first refresh token of a new family, the
+   * device's chain of refresh tokens.
+   */
+  async startSession(userId: string, client: Client): Promise<SignedIn> {
     const refresh = this.newRefreshToken();
     await this.refreshTokens.create({
-      userId: account.id,
+      userId,
       familyId: randomUUID(),
       tokenHash: refresh.hash,
       client,
       expiresAt: refresh.expiresAt,
     });
-    return this.signedIn(account.id, client, refresh);
+    return this.signedIn(userId, client, refresh);
   }
 
   /**

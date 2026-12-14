@@ -95,3 +95,23 @@ export const refreshTokens = pgTable(
     index('refresh_tokens_family_idx').on(t.familyId),
   ],
 );
+
+/**
+ * One-time codes of an OIDC sign-in: the callback redirects with one, the client swaps it
+ * for tokens at `/auth/oidc/exchange`. `client` says where the refresh token goes.
+ */
+export const loginCodes = pgTable(
+  'login_codes',
+  {
+    codeHash: text('code_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    client: text('client').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    check('login_codes_client_check', sql`${t.client} IN ('web', 'mobile')`),
+    index('login_codes_expires_idx').on(t.expiresAt),
+  ],
+);

@@ -79,7 +79,6 @@ function errorDetail(response: Response, body: unknown): string | undefined {
     message?: unknown;
     errors?: { message?: unknown; code?: unknown }[];
   };
-  // A 422 explains itself in `errors`: "A pull request already exists"…
   const first = Array.isArray(errors) ? errors[0] : undefined;
   const reason =
     typeof first?.message === 'string'
@@ -206,23 +205,6 @@ export function toFilePath(name: string, value: unknown): string {
     );
   }
   return path;
-}
-
-/** A GitHub Actions workflow: its file name (`ci.yml`) or its numeric id. */
-export function toWorkflow(name: string, value: unknown): string {
-  const workflow =
-    typeof value === 'string'
-      ? value.trim()
-      : typeof value === 'number'
-        ? String(value)
-        : '';
-  if (
-    !/^\d{1,20}$/.test(workflow) &&
-    !/^[\w.-]{1,200}\.ya?ml$/.test(workflow)
-  ) {
-    throw new Error(`${name} must be a workflow file name, such as ci.yml`);
-  }
-  return workflow;
 }
 
 /** The repository's default branch, read from GitHub. */

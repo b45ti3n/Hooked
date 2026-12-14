@@ -85,7 +85,6 @@ export function createSession(
       })
       .catch((error: unknown) => {
         set(null);
-        // The cookie may still be good: let the next restore() try again.
         if (authErrorCode(error) !== 'invalid_refresh_token') {
           triedRestore = false;
         }

@@ -1,12 +1,11 @@
-import {
-  type Option,
-  type OptionsProvider,
-  OptionsQueryError,
-  type OwnerContext,
+import type {
+  Option,
+  OptionsProvider,
+  OwnerContext,
 } from '../connector.types.js';
-import { githubFetch, type Repo, toRepo } from './github.api.js';
+import { githubFetch } from './github.api.js';
 
-/** At most this many pages of 100 are read: 1000 repositories, 1000 workflows. */
+/** At most this many pages of 100 are read: 1000 repositories. */
 const MAX_PAGES = 10;
 
 /** Every item of a paginated list, `pick` taking the items out of a page. */
@@ -34,14 +33,6 @@ async function allPages<P, T>(
   return items;
 }
 
-function repoOf(query: Record<string, string>): Repo {
-  try {
-    return toRepo('repo', query.repo);
-  } catch (error) {
-    throw new OptionsQueryError((error as Error).message);
-  }
-}
-
 /** The choices of the `x-options` params of the GitHub Actions and REActions. */
 export const githubOptions: Record<string, OptionsProvider> = {
   /**
@@ -66,21 +57,5 @@ export const githubOptions: Record<string, OptionsProvider> = {
     return [...names]
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ value: name, label: name }));
-  },
-
-  /** The GitHub Actions workflows of a repository, by file name. */
-  workflows: async (query, context): Promise<Option[]> => {
-    const repo = repoOf(query);
-    const workflows = await allPages(
-      `${repo.path}/actions/workflows`,
-      context,
-      (page: { workflows: { name: string; path: string }[] }) => page.workflows,
-    );
-    return workflows
-      .map((workflow) => ({
-        value: workflow.path.slice(workflow.path.lastIndexOf('/') + 1),
-        label: workflow.name,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label));
   },
 };

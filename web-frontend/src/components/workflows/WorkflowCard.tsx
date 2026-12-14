@@ -1,18 +1,34 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch } from 'react-aria-components';
 import type { Catalog } from '../../services';
 import type { WorkflowsApi, WorkflowSummary } from '../../workflows';
 import { useWorkflowsErrorMessage } from '../../workflows/useWorkflowMessages';
 import { FormAlert } from '../FormAlert';
+import {
+  AlertIcon,
+  CheckMarkIcon,
+  ClockIcon,
+  MinusIcon,
+  WaveIcon,
+} from '../ui/icons';
+import { Switch } from '../ui/Switch';
 
 const runTone = {
   never: 'text-muted',
   queued: 'text-muted',
-  running: 'text-primary',
+  running: 'text-live',
   succeeded: 'text-success',
   failed: 'text-danger',
+} as const;
+
+/** The status also shows by shape, not by colour alone. */
+const runIcon = {
+  never: MinusIcon,
+  queued: ClockIcon,
+  running: WaveIcon,
+  succeeded: CheckMarkIcon,
+  failed: AlertIcon,
 } as const;
 
 /**
@@ -50,6 +66,7 @@ export function WorkflowCard({
     triggerService?.actions.find((a) => a.id === workflow.trigger.action)
       ?.name ?? workflow.trigger.action;
   const run = workflow.lastRun?.status ?? 'never';
+  const RunIcon = runIcon[run];
   const titleId = `workflow-${workflow.id}`;
 
   const toggle = async (next: boolean) => {
@@ -70,20 +87,20 @@ export function WorkflowCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="group relative flex min-h-48 flex-col gap-3 rounded-lg bg-surface p-5 text-text shadow-sm transition-colors has-[a:hover]:bg-accent has-[a:hover]:text-accent-text"
+      className="relative flex min-h-48 flex-col gap-3 rounded-card border border-line bg-surface p-5 text-text transition-colors has-[a:hover]:border-accent"
     >
-      <h2 id={titleId} className="pr-16 text-lg font-medium">
+      <h2 id={titleId} className="pr-14 text-lg leading-snug font-bold">
         <Link
           to="/workflows/$workflowId"
           params={{ workflowId: workflow.id }}
-          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
+          className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus"
         >
           {workflow.name}
         </Link>
       </h2>
 
-      <p className="text-sm">
-        <span className="font-medium">
+      <p className="-mt-1 text-sm text-muted">
+        <span className="font-semibold text-text">
           {triggerService?.name ?? workflow.trigger.service}
         </span>
         {' · '}
@@ -99,20 +116,21 @@ export function WorkflowCard({
         {workflow.services.map((id) => (
           <li
             key={id}
-            className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-text"
+            className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-text"
           >
             {serviceName(id)}
           </li>
         ))}
       </ul>
 
-      <div className="mt-auto flex flex-col gap-1 text-xs">
+      <div className="mt-auto flex flex-col gap-1 text-sm font-semibold">
         <p className={`flex items-center gap-2 ${runTone[run]}`}>
-          <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+          <RunIcon />
           {t(`workflows.lastRun.${run}`)}
         </p>
         {workflow.blockedBy.length > 0 && (
-          <p className="text-danger">
+          <p className="flex items-start gap-2 text-danger">
+            <AlertIcon className="mt-0.5 size-4" />
             {t('workflows.blocked', {
               services: workflow.blockedBy.map(serviceName).join(', '),
             })}
@@ -122,18 +140,13 @@ export function WorkflowCard({
 
       {error && <FormAlert>{error}</FormAlert>}
 
-      {/* Above the card's link, so it stays clickable. */}
       <Switch
         isSelected={enabled}
         isDisabled={busy}
         onChange={(next) => void toggle(next)}
         aria-label={t('workflows.enabledLabel', { name: workflow.name })}
-        className="group/switch absolute top-5 right-5 z-10 flex items-center outline-none data-[disabled]:opacity-50"
-      >
-        <span className="flex h-6 w-11 items-center rounded-full border border-border bg-subtle p-0.5 transition-colors group-data-[focus-visible]/switch:outline-2 group-data-[focus-visible]/switch:outline-offset-2 group-data-[focus-visible]/switch:outline-focus group-data-[selected]/switch:border-success group-data-[selected]/switch:bg-success">
-          <span className="size-4.5 rounded-full bg-surface shadow transition-transform group-data-[selected]/switch:translate-x-5" />
-        </span>
-      </Switch>
+        className="absolute top-2.5 right-4 z-10"
+      />
     </article>
   );
 }

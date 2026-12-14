@@ -257,13 +257,8 @@ describe('catalogue and connectors', () => {
             id: 'trigger',
             type: 'trigger',
             service: 'github',
-            action: 'workflow_run_completed',
-            params: {
-              repo: 'octo-org/website',
-              workflow: 'ci.yml',
-              branch: '',
-              conclusion: 'failure',
-            },
+            action: 'push',
+            params: { repo: 'octo-org/website', branch: 'main' },
           },
           {
             id: 'issue',
@@ -272,8 +267,9 @@ describe('catalogue and connectors', () => {
             reaction: 'create_issue',
             params: {
               repo: '{{ trigger.repo }}',
-              title: '{{ trigger.workflow }} failed on {{ trigger.branch }}',
-              body: 'See {{ trigger.url }}',
+              title:
+                'Review {{ trigger.headCommitMessage }} on {{ trigger.branch }}',
+              body: 'See {{ trigger.compareUrl }}',
               labels: 'ci',
             },
           },

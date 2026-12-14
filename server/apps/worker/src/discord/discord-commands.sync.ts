@@ -105,7 +105,6 @@ export class DiscordCommandSync {
         );
         this.declared.set(guildId, fingerprint);
       } catch (error) {
-        // Tried again on the next round.
         this.logger.warn(
           `Declaring the slash commands of server ${guildId} failed: ${String(error)}`,
         );
@@ -138,7 +137,6 @@ export class DiscordCommandSync {
       if (typeof command !== 'string') continue;
       const name = command.trim().toLowerCase();
       if (!SLASH_COMMAND_NAME.test(name)) continue;
-      // Only in a server the owner manages: no adding commands to someone else's.
       if (!(await this.dispatcher.canWatch(row.userId, 'discord', guildId))) {
         continue;
       }

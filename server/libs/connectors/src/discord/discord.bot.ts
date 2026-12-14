@@ -93,10 +93,8 @@ export async function answerInteraction(
 ): Promise<void> {
   const body =
     answer.kind === 'ephemeral'
-      ? // CHANNEL_MESSAGE_WITH_SOURCE (4), EPHEMERAL (64).
-        { type: 4, data: { content: answer.content.slice(0, 2000), flags: 64 } }
-      : // DEFERRED_UPDATE_MESSAGE (6).
-        { type: 6 };
+      ? { type: 4, data: { content: answer.content.slice(0, 2000), flags: 64 } }
+      : { type: 6 };
   const response = await fetch(
     `https://discord.com/api/v10/interactions/${encodeURIComponent(interactionId)}/${encodeURIComponent(interactionToken)}/callback`,
     {
