@@ -46,7 +46,7 @@ describe('AuthService', () => {
       imports: [
         MailModule.forRoot({
           transport: mailbox,
-          from: 'AREA <no-reply@area.test>',
+          from: 'Hooked <no-reply@area.test>',
           retry: false,
         }),
       ],

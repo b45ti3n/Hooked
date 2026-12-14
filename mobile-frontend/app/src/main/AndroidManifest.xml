@@ -3,7 +3,7 @@
 
     <application
         android:label="@string/app_name"
-        android:theme="@style/Theme.Area">
+        android:theme="@style/Theme.Hooked">
         <activity
             android:name=".MainActivity"
             android:exported="true">

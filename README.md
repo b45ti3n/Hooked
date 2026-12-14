@@ -224,7 +224,7 @@ The APK is written to `app/build/outputs/apk/debug/`. You can also open `mobile-
 The end-to-end tests use a separate database, named by `TEST_DATABASE_URL`, which they empty on every run. Create it once, and the tests apply the migrations themselves:
 
 ```bash
-docker compose exec postgres createdb -U area area_test
+docker compose exec postgres createdb -U hooked hooked_test
 ```
 
 The user and database name in this command are the `.env.example` defaults (`POSTGRES_USER`, and `POSTGRES_DB` followed by `_test`). If you changed them, use your own values.

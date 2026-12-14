@@ -4,7 +4,7 @@ Database: PostgreSQL. 14 tables, grouped in four stories.
 
 | Story | Tables |
 |---|---|
-| Sign in to AREA | `users`, `user_credentials`, `email_verification_tokens`, `identities`, `refresh_tokens` |
+| Sign in to Hooked | `users`, `user_credentials`, `email_verification_tokens`, `identities`, `refresh_tokens` |
 | Connect a service | `connections`, `subscriptions`, `oauth_flows` |
 | Define an automation | `workflows`, `workflow_triggers` |
 | Run it | `hook_state`, `hook_events`, `runs`, `node_runs` |
@@ -123,7 +123,7 @@ Only the key columns are shown. The full definitions are in the Drizzle schema (
 
 ## Design choices
 
-- **Identity and access are separate.** `identities` answers "who is this person" (OIDC) and holds no token. `connections` answers "what did the user allow AREA to do on a service" (OAuth2) and holds encrypted tokens.
+- **Identity and access are separate.** `identities` answers "who is this person" (OIDC) and holds no token. `connections` answers "what did the user allow Hooked to do on a service" (OAuth2) and holds encrypted tokens.
 - **A workflow is a JSON document** (`workflows.definition`, nodes in execution order). Adding a service needs no migration. The server validates the JSON.
 - **`workflow_triggers` is a derived copy** of the trigger, so hooks can search it with an index. It is written in the same transaction as the workflow.
 - **`hook_events` prevents duplicates.** Inserting the same `(workflow_id, event_key)` twice fails, so an event never triggers twice. Keys are kept 7 days, then the worker deletes them, along with the other expired rows ([worker.md](worker.md#cleanup)).

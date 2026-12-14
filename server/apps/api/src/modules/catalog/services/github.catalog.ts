@@ -5,7 +5,7 @@ import type {
 } from '../catalog.types.js';
 
 /**
- * GitHub, through the AREA GitHub App (`libs/connectors/src/github`). The Actions are
+ * GitHub, through the Hooked GitHub App (`libs/connectors/src/github`). The Actions are
  * pushed by GitHub's webhooks, for the repositories the App is installed on. The REAction
  * params are plain strings, without a pattern, so a template (`{{ trigger.repo }}`) fits;
  * the connector refuses any value GitHub wouldn't take. The trigger params are never
@@ -992,7 +992,7 @@ export const GITHUB_SERVICE: ServiceDefinition = {
   id: 'github',
   name: 'GitHub',
   description:
-    'Reacts to what happens in your repositories, and acts on GitHub in your name. Install the AREA GitHub App on the repositories to use.',
+    'Reacts to what happens in your repositories, and acts on GitHub in your name. Install the Hooked GitHub App on the repositories to use.',
   auth: { type: 'oauth2', provider: 'github' },
   actions,
   reactions,

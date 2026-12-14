@@ -57,7 +57,7 @@ export async function overwriteGuildCommands(
       body: commands.map((command) => ({
         name: command.name,
         description:
-          command.description.slice(0, 100) || 'Starts an AREA workflow',
+          command.description.slice(0, 100) || 'Starts a Hooked workflow',
         // CHAT_INPUT (1), with an optional STRING (3) option.
         type: 1,
         options: [

@@ -1,4 +1,4 @@
-package com.area
+package com.hooked
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.area.login.LoginPage
-import com.area.theme.HookedTheme
+import com.hooked.login.LoginPage
+import com.hooked.theme.HookedTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

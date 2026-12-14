@@ -165,7 +165,7 @@ async function assertMember(
   }
 }
 
-/** The REActions, all acting as the AREA bot, where the workflow owner may. */
+/** The REActions, all acting as the Hooked bot, where the workflow owner may. */
 export function discordReactions(
   botToken: string | undefined,
 ): Record<string, ReactionHandler> {

@@ -56,9 +56,9 @@ These needs come from the subject and the [data model](data-model.md). They are 
 | C5. Team velocity | Must | N8 | Languages the team already knows, boilerplate, setup time (spike ratings) |
 | C6. Shared language with the web client | Should | N6 | Same language as React (TypeScript) |
 | C7. Structure for a team | Should | N5 | Conventions for modules, dependency injection, one place per concern |
-| C8. Runtime footprint | Nice | N7 | Memory and image size; not a bottleneck at AREA's scale |
+| C8. Runtime footprint | Nice | N7 | Memory and image size; not a bottleneck at Hooked's scale |
 
-Raw throughput is deliberately not a criterion. AREA's load is a few users and polling every few minutes: the bottleneck is the third-party APIs and their rate limits, not the server.
+Raw throughput is deliberately not a criterion. Hooked's load is a few users and polling every few minutes: the bottleneck is the third-party APIs and their rate limits, not the server.
 
 ## 4. Candidates
 
@@ -198,7 +198,7 @@ This is the layout chosen at the start, with webhooks still planned. The layout 
 | Nest 12 is newer than most tutorials and AI assistants know (ESM only, Vitest, Standard Schema) | Time lost on outdated examples | Follow the official docs (`docs.nestjs.com/llms.txt`); `server/AGENTS.md` lists the first-party packages |
 | Decorators and dependency injection are new to part of the team | Slower start | Pair on the first module; one module per service as the template; `HOWTOCONTRIBUTE.md` |
 | Blocking work in the API (slow third-party calls) | Slow or stuck requests | Third-party calls happen in the worker, through the queue |
-| Queue in PostgreSQL reaches its limits | Delayed REActions | Far beyond AREA's load. If needed, move to BullMQ + Redis, which Nest supports (`@nestjs/bullmq`) |
+| Queue in PostgreSQL reaches its limits | Delayed REActions | Far beyond Hooked's load. If needed, move to BullMQ + Redis, which Nest supports (`@nestjs/bullmq`) |
 | npm supply chain | Compromised dependency | Section 9 |
 | Highest memory of the candidates | Larger containers | Accepted: not a constraint at this scale (C8) |
 

@@ -45,8 +45,8 @@ function repoOf(query: Record<string, string>): Repo {
 /** The choices of the `x-options` params of the GitHub Actions and REActions. */
 export const githubOptions: Record<string, OptionsProvider> = {
   /**
-   * The repositories the AREA App is installed on that the owner can see: the only ones
-   * whose events reach AREA, and where the REActions can act.
+   * The repositories the Hooked App is installed on that the owner can see: the only ones
+   * whose events reach Hooked, and where the REActions can act.
    */
   repos: async (_query, context): Promise<Option[]> => {
     const installations = await allPages(

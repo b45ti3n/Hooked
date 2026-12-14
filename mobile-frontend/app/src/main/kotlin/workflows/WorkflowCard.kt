@@ -1,4 +1,4 @@
-package com.area.workflows
+package com.hooked.workflows
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-import com.area.theme.HookedTheme
+import com.hooked.theme.HookedTheme
 
 @Composable
 fun WorkflowCard()

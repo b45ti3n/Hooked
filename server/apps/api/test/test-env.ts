@@ -28,7 +28,7 @@ export function loadTestEnv(): string {
   process.env.JWT_SECRET ??= 'e2e-secret-of-at-least-32-characters';
   process.env.TOKEN_ENCRYPTION_KEY ??= Buffer.alloc(32, 1).toString('base64');
   process.env.WEB_URL ??= 'http://localhost:8081';
-  process.env.MAIL_FROM ??= 'AREA <no-reply@localhost>';
+  process.env.MAIL_FROM ??= 'Hooked <no-reply@localhost>';
   process.env.GOOGLE_CLIENT_ID ??= 'test-google-client-id';
   process.env.GOOGLE_CLIENT_SECRET ??= 'test-google-client-secret';
   process.env.DISCORD_CLIENT_ID ??= 'test-discord-client-id';

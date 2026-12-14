@@ -114,7 +114,7 @@ Discord does not keep events for later: what happens while no worker is connecte
 
 ## Pushed Actions (GitHub)
 
-GitHub calls a URL instead of keeping a connection open: the AREA GitHub App sends the webhooks of every repository it is installed on to the **API**, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into a `PushEvent` scoped by repository (`toGitHubPushEvents`, see [connectors.md](connectors.md#github)), and calls the same `EventDispatcher`, which queues the runs; the worker claims and executes them like any other. The key is GitHub's delivery id, so a redelivery starts nothing. The API answers once the runs are queued: GitHub waits 10 seconds at most, so the owner checks have 5 seconds each, all at once.
+GitHub calls a URL instead of keeping a connection open: the Hooked GitHub App sends the webhooks of every repository it is installed on to the **API**, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into a `PushEvent` scoped by repository (`toGitHubPushEvents`, see [connectors.md](connectors.md#github)), and calls the same `EventDispatcher`, which queues the runs; the worker claims and executes them like any other. The key is GitHub's delivery id, so a redelivery starts nothing. The API answers once the runs are queued: GitHub waits 10 seconds at most, so the owner checks have 5 seconds each, all at once.
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ Once an hour, the worker deletes:
 | `TOKEN_ENCRYPTION_KEY` | (required) | Decrypts the tokens of connected services. The same value as the API's |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | (required) | Refreshes Google access tokens. The same values as the API's ([oauth.md](oauth.md#setting-up-google)) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | (required) | Refreshes Discord access tokens. The same values as the API's ([oauth.md](oauth.md#setting-up-discord)) |
-| `DISCORD_BOT_TOKEN` | (required) | The AREA bot: the Gateway connection and the Discord REActions act as it |
+| `DISCORD_BOT_TOKEN` | (required) | The Hooked bot: the Gateway connection and the Discord REActions act as it |
 | `DISCORD_GATEWAY_ENABLED` | `true` | Whether this worker may hold the Gateway connection. The e2e tests set `false`: they call `DiscordGateway.handle` with fake dispatches |
 
 ## Tests

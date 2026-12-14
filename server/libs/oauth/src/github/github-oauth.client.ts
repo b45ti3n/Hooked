@@ -14,7 +14,7 @@ import { GITHUB_OAUTH } from './github.oauth.js';
 const NEVER = new Date('9999-12-31T00:00:00.000Z');
 
 /**
- * Server-to-server calls to GitHub's OAuth endpoints, for the AREA GitHub App: user access
+ * Server-to-server calls to GitHub's OAuth endpoints, for the Hooked GitHub App: user access
  * tokens, which act as the user in the repositories the App is installed on. Touches no
  * database.
  *
@@ -203,6 +203,6 @@ function apiHeaders(): Record<string, string> {
   return {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'AREA',
+    'User-Agent': 'Hooked',
   };
 }

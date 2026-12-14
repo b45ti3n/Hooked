@@ -1,4 +1,4 @@
-# AREA web client
+# Hooked web client
 
 React + TypeScript single-page app, built with Vite and served by nginx in Docker.
 

@@ -1,5 +1,5 @@
 export const GITHUB_OAUTH = {
-  /** Page where the user signs in and authorizes the AREA GitHub App. */
+  /** Page where the user signs in and authorizes the Hooked GitHub App. */
   authorizationUrl: 'https://github.com/login/oauth/authorize',
   /** Exchanges an authorization code, or a refresh token, for a user access token. */
   tokenUrl: 'https://github.com/login/oauth/access_token',

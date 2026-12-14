@@ -6,7 +6,7 @@ import { discordReactions } from './discord.reactions.js';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 
 /**
- * Discord, through the AREA bot. The user connects Discord with OAuth, which also adds the
+ * Discord, through the Hooked bot. The user connects Discord with OAuth, which also adds the
  * bot to a server they manage. The Actions are pushed by the Gateway (the worker's
  * `DiscordGateway`), never polled; the REActions call the REST API as the bot.
  *

@@ -9,7 +9,7 @@
 
 This document is the contract between the server and the two clients. It lists every route, what it takes, what it returns and how it fails. The OpenAPI description served by the server (`/api/docs-json`, committed as `server/openapi.json`) must match it; when they disagree, one of them is fixed. Two tests hold the server to that description: `apps/api/src/openapi.spec.ts` fails when `server/openapi.json` is not the one the code generates (`pnpm openapi:generate` rewrites it), and the contract tests (`apps/api/test/*-contract.e2e-spec.ts`) fail when a response doesn't match it.
 
-Sequence diagrams of the sign-in and service connection flows: [AREA sign-in flows](https://claude.ai/artifact/MQrghkymH3tGMfQ2XQAwoZ).
+Sequence diagrams of the sign-in and service connection flows: [Hooked sign-in flows](https://claude.ai/artifact/MQrghkymH3tGMfQ2XQAwoZ).
 
 ## 1. Conventions
 
@@ -280,7 +280,7 @@ Same input as `/auth/refresh`. Revokes the refresh token and, when the request c
 
 ## 4. OIDC sign-in
 
-Sign-in with an external identity provider. It tells AREA **who the user is**; it gives AREA no access to the user's data at that provider. Access to data is the connection flow, [section 7](#7-services-of-the-user).
+Sign-in with an external identity provider. It tells Hooked **who the user is**; it gives Hooked no access to the user's data at that provider. Access to data is the connection flow, [section 7](#7-services-of-the-user).
 
 ### `GET /auth/providers` — Public
 
@@ -527,7 +527,7 @@ The machine-readable description of what the server offers. The clients build th
 
 ## 7. Services of the user
 
-A **subscription** means "I use this service in AREA" (`subscriptions`). A **connection** is the credentials that let AREA act in the user's account at that service (`connections`, tokens encrypted). A service with `auth.type = none` has a subscription and no connection. An `oauth2` service has both, and the subscription is created by connecting.
+A **subscription** means "I use this service in Hooked" (`subscriptions`). A **connection** is the credentials that let Hooked act in the user's account at that service (`connections`, tokens encrypted). A service with `auth.type = none` has a subscription and no connection. An `oauth2` service has both, and the subscription is created by connecting.
 
 ### `GET /services`
 
@@ -620,9 +620,9 @@ Error codes in the redirect: `access_denied`, `flow_expired`, `missing_scopes`, 
 
 ### `DELETE /services/{serviceId}/connection`
 
-Deletes the connection, then revokes the token at the provider when it offers a revocation endpoint. Revoking is best effort: when the provider fails, the user is still disconnected (AREA no longer has the tokens). The subscription stays, with no connection.
+Deletes the connection, then revokes the token at the provider when it offers a revocation endpoint. Revoking is best effort: when the provider fails, the user is still disconnected (Hooked no longer has the tokens). The subscription stays, with no connection.
 
-Always allowed, even if workflows use the service: a user who wants to cut AREA's access must be able to. Those workflows stay enabled but are **blocked** (see `blockedBy`, [section 8](#8-workflows)) until the service is connected again.
+Always allowed, even if workflows use the service: a user who wants to cut Hooked's access must be able to. Those workflows stay enabled but are **blocked** (see `blockedBy`, [section 8](#8-workflows)) until the service is connected again.
 
 `204`, or `404` if there was no connection, or the service is unknown or needs none.
 

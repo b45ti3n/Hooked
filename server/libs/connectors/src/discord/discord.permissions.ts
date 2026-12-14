@@ -6,7 +6,7 @@ import {
 import { discordFetch } from './discord.api.js';
 
 /**
- * Who may make the bot act where. The bot is shared by every AREA user: it is in many
+ * Who may make the bot act where. The bot is shared by every Hooked user: it is in many
  * servers. A workflow may only act in, or watch, a server its owner manages, as read with
  * the owner's own token (`GET /users/@me/guilds`). Without this, naming another server's
  * channel in a workflow would make the bot act there.

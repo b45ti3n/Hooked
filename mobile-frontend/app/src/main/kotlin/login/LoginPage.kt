@@ -1,4 +1,4 @@
-package com.area.login
+package com.hooked.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -51,8 +51,8 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-import com.area.R
-import com.area.theme.HookedTheme
+import com.hooked.R
+import com.hooked.theme.HookedTheme
 
 @Composable
 fun LoginPage(onLogin: () -> Unit) {

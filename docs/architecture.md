@@ -1,6 +1,6 @@
 # Core architecture
 
-How the AREA server is built: its components, what each one is responsible for, and how they work together to schedule and execute workflows.
+How the Hooked server is built: its components, what each one is responsible for, and how they work together to schedule and execute workflows.
 
 This page is the map. Each component has its own page for the details, linked from here:
 
@@ -485,7 +485,7 @@ The layers are tested where their logic is, from the fastest to the most complet
 | `libs/connectors` | Each Action and REAction | `fetch` replaced |
 | `libs/oauth` | Encryption, refresh, `needs_reauth`, provider errors | A fake Google |
 | Catalogue ↔ connectors | Every REAction and polled Action exists on both sides | `catalog-connectors.spec.ts` |
-| `apps/api` (e2e) | Every route against a real database: auth, workflows, services, runs, CORS, health, the OpenAPI contract | `pnpm test:e2e`, database `area_test` |
+| `apps/api` (e2e) | Every route against a real database: auth, workflows, services, runs, CORS, health, the OpenAPI contract | `pnpm test:e2e`, database `hooked_test` |
 | `apps/worker` (e2e) | The queue, the executor, the poller (deduplication, locking, restart), the sweeper, the cleanup | `pnpm test:e2e`, real connectors with `fetch` replaced |
 
 The CI (`.github/workflows/ci.yml`) runs the lint, the typecheck, the build, the unit tests, then the e2e tests on a PostgreSQL service, on every pull request.
