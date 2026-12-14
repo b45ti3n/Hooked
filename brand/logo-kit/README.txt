@@ -8,4 +8,6 @@ pdf/    Vector PDFs
 eps/    Vector EPS for print workflows
 webp/   Lossless WebP
 
-Colours: teal #6fb3ad, navy #2b5a6c (background tones used in icons: #f2f8f7, #12303b)
+Colours
+  On light: fishing line #c9541a (buoy orange), hook #1c4a60 (deep sea), icon background #f8fbfb
+  On dark:  fishing line #ffb74a (amber), hook #e3f0f4 (moonlit foam), icon background #0a2236
