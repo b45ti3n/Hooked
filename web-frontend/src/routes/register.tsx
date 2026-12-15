@@ -7,6 +7,7 @@ import { useAuthErrorMessage } from '../auth/useAuthErrorMessage';
 import { AuthLayout } from '../components/AuthLayout';
 import { FormAlert } from '../components/FormAlert';
 import { Button } from '../components/ui/Button';
+import { linkClass } from '../components/ui/fieldStyles';
 import { TextField } from '../components/ui/TextField';
 
 export const PASSWORD_MIN = 10;
@@ -92,7 +93,7 @@ function RegisterPage() {
         <FormAlert tone="success">
           {t('auth.register.doneBody', { email: registeredEmail })}
         </FormAlert>
-        <Link to="/login" className="font-medium text-primary underline">
+        <Link to="/login" className={`self-start text-sm ${linkClass}`}>
           {t('auth.register.backToLogin')}
         </Link>
       </AuthLayout>
@@ -156,14 +157,14 @@ function RegisterPage() {
               : validation.validationErrors.join(' ')
           }
         />
-        <Button type="submit" isDisabled={isSubmitting}>
+        <Button type="submit" isDisabled={isSubmitting} className="mt-2">
           {t('auth.register.submit')}
         </Button>
       </Form>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted">
         {t('auth.register.haveAccount')}{' '}
-        <Link to="/login" className="font-medium text-primary underline">
+        <Link to="/login" className={linkClass}>
           {t('auth.register.login')}
         </Link>
       </p>

@@ -6,6 +6,8 @@ import {
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { FormAlert } from '../../components/FormAlert';
+import { LoadErrorCard } from '../../components/PageHeader';
+import { linkClass } from '../../components/ui/fieldStyles';
 import { Button } from '../../components/ui/Button';
 import { WorkflowEditor } from '../../components/workflows/WorkflowEditor';
 import i18n from '../../i18n';
@@ -29,7 +31,6 @@ export const Route = createFileRoute('/_authenticated/workflows/$workflowId')({
 function EditWorkflowPage() {
   const { catalog, workflow } = Route.useLoaderData();
   const { workflows } = Route.useRouteContext();
-  // A newer version from the server (after a conflict) starts the builder again.
   return (
     <WorkflowEditor
       key={`${workflow.id}:${workflow.version}`}
@@ -51,25 +52,22 @@ function WorkflowLoadError({ error }: ErrorComponentProps) {
   const errorMessage = useWorkflowsErrorMessage();
   const gone = workflowsErrorCode(error) === 'not_found';
   return (
-    <div className="p-4 md:p-10">
-      <div className="max-w-xl rounded-md bg-surface p-4 text-text">
-        <FormAlert>
+    <div className="px-4 py-8 md:px-10">
+      <LoadErrorCard>
+        <FormAlert className="self-stretch">
           {gone ? errorMessage(error) : t('workflows.editor.loadFailed')}
         </FormAlert>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-4">
           {!gone && (
             <Button onPress={() => void router.invalidate()}>
               {t('workflows.retry')}
             </Button>
           )}
-          <Link
-            to="/workflows"
-            className="inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-primary underline"
-          >
+          <Link to="/workflows" className={`text-sm ${linkClass}`}>
             {t('workflows.editor.back')}
           </Link>
         </div>
-      </div>
+      </LoadErrorCard>
     </div>
   );
 }

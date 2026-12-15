@@ -3,7 +3,6 @@ import { createTestApp, type TestApp } from './test-app.js';
 
 describe('CORS (e2e)', () => {
   let t: TestApp;
-  // The value the app validated, without the trailing slash it may have in .env.
   const webUrl = () => process.env.WEB_URL!.replace(/\/+$/, '');
   const http = () => request(t.app.getHttpServer());
 

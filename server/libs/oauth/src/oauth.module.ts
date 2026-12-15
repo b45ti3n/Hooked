@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConnectionTokens } from './connection-tokens.js';
 import { ConnectionsRepository } from './connections.repository.js';
 import { DiscordOAuthClient } from './discord/discord-oauth.client.js';
+import { GitHubOAuthClient } from './github/github-oauth.client.js';
 import { GoogleOAuthClient } from './google/google-oauth.client.js';
 import { OAuthProviders } from './oauth-providers.js';
 
@@ -17,6 +18,7 @@ import { OAuthProviders } from './oauth-providers.js';
     ConnectionTokens,
     GoogleOAuthClient,
     DiscordOAuthClient,
+    GitHubOAuthClient,
     OAuthProviders,
   ],
   exports: [ConnectionsRepository, ConnectionTokens, OAuthProviders],

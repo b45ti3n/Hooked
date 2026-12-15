@@ -57,7 +57,7 @@ export async function overwriteGuildCommands(
       body: commands.map((command) => ({
         name: command.name,
         description:
-          command.description.slice(0, 100) || 'Starts an AREA workflow',
+          command.description.slice(0, 100) || 'Starts a Hooked workflow',
         // CHAT_INPUT (1), with an optional STRING (3) option.
         type: 1,
         options: [
@@ -93,10 +93,8 @@ export async function answerInteraction(
 ): Promise<void> {
   const body =
     answer.kind === 'ephemeral'
-      ? // CHANNEL_MESSAGE_WITH_SOURCE (4), EPHEMERAL (64).
-        { type: 4, data: { content: answer.content.slice(0, 2000), flags: 64 } }
-      : // DEFERRED_UPDATE_MESSAGE (6).
-        { type: 6 };
+      ? { type: 4, data: { content: answer.content.slice(0, 2000), flags: 64 } }
+      : { type: 6 };
   const response = await fetch(
     `https://discord.com/api/v10/interactions/${encodeURIComponent(interactionId)}/${encodeURIComponent(interactionToken)}/callback`,
     {

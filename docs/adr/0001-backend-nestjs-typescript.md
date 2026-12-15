@@ -4,13 +4,13 @@
 |---|---|
 | Status | Accepted |
 | Date | 2026-11-30 (recorded 2026-12-07) |
-| Deciders | AREA team |
+| Deciders | Hooked team |
 | Full analysis | [Back-end technology selection](../backend_technology_selection.md) |
 | Evidence | [`poc/backend/`](../../poc/backend/): Node.js (Fastify), Python (FastAPI), Go (Huma) spike reports |
 
 ## Context
 
-AREA needs an application server that:
+Hooked needs an application server that:
 
 - exposes an HTTP API, with its OpenAPI description, to a React web client and a Kotlin Android client;
 - handles accounts, OpenID Connect sign-in and OAuth 2.0 connections to many third-party services, and keeps their tokens safe;
@@ -30,7 +30,7 @@ Three 30-minute spikes built the same `GET /status` route with generated Swagger
 4. Team velocity: a language the team already knows.
 5. One language with the web client, so the API and workflow types are written once.
 6. A structure that gives every concern, and every third-party service, one place.
-7. Runtime footprint (least important: AREA's load is small).
+7. Runtime footprint (least important: Hooked's load is small).
 
 ## Considered options
 
@@ -77,7 +77,7 @@ FastAPI won the spikes, but on criteria TypeScript and NestJS also meet (typing,
 - More boilerplate than FastAPI (decorators, modules, DTOs) and a learning curve for team members who have not used dependency injection.
 - TypeScript types are erased at runtime: every request must go through the validation pipe, or it is not validated at all.
 - The npm ecosystem has the largest supply-chain risk of the candidates. We keep few, well-known dependencies, a frozen lockfile, `pnpm audit`, Dependabot and CodeQL.
-- Highest memory use of the candidates (the Fastify spike measured ~75 MB, Go ~8 MB). Accepted at AREA's scale.
+- Highest memory use of the candidates (the Fastify spike measured ~75 MB, Go ~8 MB). Accepted at Hooked's scale.
 - Nest 12 is ESM only and newer than most tutorials: the team follows the official documentation.
 
 ### Neutral

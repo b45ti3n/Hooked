@@ -85,7 +85,6 @@ export class RefreshTokensRepository {
       return {
         status: 'rotated',
         userId: current.userId,
-        // The CHECK constraint allows nothing else.
         client: current.client as Client,
       };
     });

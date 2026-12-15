@@ -62,7 +62,6 @@ export class RunsService {
   async list(userId: string, query: ListRunsQuery): Promise<RunsPage> {
     const after =
       query.cursor === undefined ? undefined : decodeCursor(query.cursor);
-    // One more than asked: if it comes back, there is a next page.
     const rows = await this.runs.list(userId, {
       workflowId: query.workflowId,
       status: query.status,
@@ -110,7 +109,6 @@ function toDetail(run: RunDetailRow): RunDetail {
   return {
     ...toItem(run),
     triggerPayload: run.triggerPayload,
-    // A field that has no value for a node is left out, as in api.md.
     nodes: run.nodes.map((node) => ({
       nodeId: node.nodeId,
       type: node.nodeType,
@@ -146,9 +144,7 @@ function decodeCursor(cursor: string): RunsPosition {
     ) {
       return { queuedAt: new Date(value[0]), id: value[1] };
     }
-  } catch {
-    // Not base64 JSON: refused below.
-  }
+  } catch {}
   throw new ApiError(422, 'validation_failed', 'Request is not valid', {
     errors: [{ path: '/cursor', code: 'invalid' }],
   });

@@ -15,18 +15,18 @@ const TEXT = {
   en: {
     subject: 'Confirm your email address',
     intro:
-      'Welcome to AREA! Confirm your email address to finish creating your account:',
+      'Welcome to Hooked! Confirm your email address to finish creating your account:',
     button: 'Confirm my email',
     expiry: 'This link works once and expires in 24 hours.',
-    ignore: "If you didn't create an AREA account, you can ignore this email.",
+    ignore: "If you didn't create a Hooked account, you can ignore this email.",
   },
   fr: {
     subject: 'Confirmez votre adresse e-mail',
     intro:
-      'Bienvenue sur AREA ! Confirmez votre adresse e-mail pour terminer la création de votre compte :',
+      'Bienvenue sur Hooked ! Confirmez votre adresse e-mail pour terminer la création de votre compte :',
     button: 'Confirmer mon e-mail',
     expiry: 'Ce lien ne fonctionne qu’une fois et expire dans 24 heures.',
-    ignore: 'Si vous n’avez pas créé de compte AREA, ignorez cet e-mail.',
+    ignore: 'Si vous n’avez pas créé de compte Hooked, ignorez cet e-mail.',
   },
 };
 

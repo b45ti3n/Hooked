@@ -22,6 +22,7 @@ type PushEvent = { type: string; key: string; scope: string; data: Record<string
 
 type ActionListener = {
   events: string[];                                       // the PushEvent types it listens to
+  access?: string;                                        // what the owner needs in the scope, for canWatch: 'admin'
   match(params: Record<string, unknown>, event: PushEvent): { key: string; payload: Record<string, unknown> } | null;
 };
 
@@ -29,12 +30,12 @@ type OwnerContext = { accessToken(): Promise<string>; signal: AbortSignal };
 
 type Connector = {
   serviceId: string;                          // the service's id in the catalogue: 'discord'
-  auth?: { provider: 'google' | 'discord'; scopes: string[] }; // only for services connected with OAuth
+  auth?: { provider: 'google' | 'discord' | 'github'; scopes: string[] }; // only for services connected with OAuth
   actions?: Record<string, ActionPoller>;     // one poller per polled Action id: { schedule: ... }
   listeners?: Record<string, ActionListener>; // one listener per pushed Action id: { new_message: ... }
   push?: {                                    // present exactly when `listeners` is
-    scopeParam: string;                       // the trigger param an event's `scope` must equal: 'guildId'
-    canWatch(scope: string, context: OwnerContext): Promise<boolean>;
+    scopeParam: string;                       // the trigger param an event's `scope` must equal, case ignored: 'guildId'
+    canWatch(scope: string, context: OwnerContext, access?: string): Promise<boolean>;
   };
   options?: Record<string, (query: Record<string, string>, context: OwnerContext) => Promise<{ value: string; label: string }[]>>;
   reactions: Record<string, ReactionHandler>; // one handler per REAction id: { send_message: ... }
@@ -56,12 +57,12 @@ type Connector = {
 | Poller output | The new events and the cursor to keep. Each event has a `key`, unique for the workflow (the same key never starts two runs), and a `payload` with the Action's `outputs`, which becomes `trigger` in the run |
 | Poller failure | The poller throws. Nothing is recorded, and the worker polls again on its next round |
 | Event age | Keys are kept 7 days (see [worker.md](worker.md#cleanup)): a poller never returns an event older than that, or it would start a second run. Moving its `cursor` forward is enough |
-| `listeners` | One listener per Action the service **pushes** (catalogue `detection: 'webhook'`): nothing is polled. Something outside the connector (the worker's Discord Gateway connection) receives the service's events and turns them into `PushEvent`s. `key` is unique for the occurrence and stays the same when the service delivers it again; `scope` routes it |
-| Listener input | The trigger's `params` and an event of one of its `events` types, whose `scope` equals `params[push.scopeParam]` |
+| `listeners` | One listener per Action the service **pushes** (catalogue `detection: 'webhook'`): nothing is polled. Something outside the connector (the worker's Discord Gateway connection, the API's webhook route for GitHub) receives the service's events and turns them into `PushEvent`s. `key` is unique for the occurrence and stays the same when the service delivers it again; `scope` routes it, in lower case |
+| Listener input | The trigger's `params` and an event of one of its `events` types, whose `scope` equals `params[push.scopeParam]`, case ignored |
 | Listener output | The trigger event, `key` and `payload` as for a poller, or `null` when the event doesn't pass the trigger's filters |
-| `push.canWatch` | Whether the workflow's owner may watch a scope, asked with their connection. Without it, naming someone else's scope (a Discord server id) in a trigger would read its events. The worker keeps the answer 5 minutes |
+| `push.canWatch` | Whether the workflow's owner may watch a scope, asked with their connection, with the `access` the listener asks for (`undefined` for the service's default). Without it, naming someone else's scope (a Discord server id, a GitHub repository) in a trigger would read its events. The dispatcher keeps the answer 5 minutes |
 | `options` | The choices of the catalogue's `x-options` params, read with the owner's connection: `GET /services/{serviceId}/options/{optionsId}` ([api.md, section 7](api.md#get-servicesserviceidoptionsoptionsid)). `query` holds the params named by `x-options-params`. Throws `OptionsQueryError` for a bad query (`422`), `PermissionDeniedError` when the owner lacks a permission (`403`) |
-| App secrets | Secrets of AREA itself, not of a user (the Discord bot token), come from the environment through `ConnectorsModule` (`CONNECTOR_SECRETS`) when the registry is built. A connector never reads `process.env` |
+| App secrets | Secrets of Hooked itself, not of a user (the Discord bot token), come from the environment through `ConnectorsModule` (`CONNECTOR_SECRETS`) when the registry is built. A connector never reads `process.env` |
 
 The catalogue and the connectors must agree: every Action and REAction of the catalogue has its code, and every poller, listener and handler has its catalogue entry; polled Actions have pollers and pushed ones listeners; every `x-options` has its options provider; a service has `auth` exactly when the catalogue says `oauth2`, with the same provider. `catalog-connectors.spec.ts` (in `server/apps/api/src/modules/catalog/`) fails when they don't.
 
@@ -104,7 +105,8 @@ sequenceDiagram
 | Service | Auth | Actions | REActions | File |
 |---|---|---|---|---|
 | Timer | None | `schedule`, `every_n_minutes` | | `timer/timer.connector.ts` |
-| Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the AREA bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
+| Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the Hooked bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
+| GitHub | The Hooked GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `release_published`, `workflow_run_completed`, `repo_starred`, `repo_forked`, `deployment_status`, `dependabot_alert`, `code_scanning_alert`, `secret_scanning_alert`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_release`, `dispatch_workflow`, `repository_dispatch`, `create_repo`, `create_gist`, `fork_repo`, `star_repo`, `add_collaborator` | `github/` |
 | Gmail | OAuth 2.0 with Google: `gmail.readonly`, `gmail.send` | | `send_email`, `reply_to_email` | `gmail/gmail.connector.ts` |
 
 ### Timer
@@ -121,7 +123,7 @@ Built in: no third party. The worker polls both Actions every 10 seconds (see [w
 
 ### Discord
 
-Acts as the **AREA bot**, a single Discord application shared by every user (`DISCORD_BOT_TOKEN`). The user connects Discord with OAuth (`POST /services/discord/connection/authorize`): the consent page also asks for `bot` and `applications.commands` with the bot's permissions, so it adds the bot to a server the user picks ([oauth.md](oauth.md#setting-up-discord)). Connecting again adds it to another server. The connection's own token (`guilds` scope) is used only to know which servers the owner manages.
+Acts as the **Hooked bot**, a single Discord application shared by every user (`DISCORD_BOT_TOKEN`). The user connects Discord with OAuth (`POST /services/discord/connection/authorize`): the consent page also asks for `bot` and `applications.commands` with the bot's permissions, so it adds the bot to a server the user picks ([oauth.md](oauth.md#setting-up-discord)). Connecting again adds it to another server. The connection's own token (`guilds` scope) is used only to know which servers the owner manages.
 
 The code is split by concern in `server/libs/connectors/src/discord/`:
 
@@ -169,6 +171,64 @@ The code is split by concern in `server/libs/connectors/src/discord/`:
 - `reason` goes to the server's audit log (`X-Audit-Log-Reason`): one line, at most 512 characters.
 - Fails with `Discord answered <status>: <Discord's message>` (for example `403: Missing Permissions` when the bot's role is too low), and with `The Discord bot is not configured` without `DISCORD_BOT_TOKEN`.
 
+### GitHub
+
+Through the **Hooked GitHub App**, one App shared by every user. The user connects GitHub with OAuth (`POST /services/github/connection/authorize`), which gives Hooked a user access token of the App, and installs the App on the repositories Hooked may use ([oauth.md](oauth.md#setting-up-github)). Every Action and REAction acts as the user, and GitHub only lets it do what **both** the user and the App may do, in the repositories the App is installed on. Public repositories can still be read, starred and forked without it.
+
+The code is in `server/libs/connectors/src/github/`:
+
+| File | What |
+|---|---|
+| `github.connector.ts` | Assembles the connector; `canAccessRepo`, the `push.canWatch` check |
+| `github.api.ts` | `githubFetch` (`https://api.github.com`, as the user), and the checks of repositories, refs, paths and workflows |
+| `github.events.ts` | Webhook deliveries to `PushEvent`s (`toGitHubPushEvents`) |
+| `github.actions.ts` | The listeners: the filters of each Action |
+| `github.reactions.ts` | The REActions |
+| `github.options.ts` | The `repos` and `workflows` choices |
+
+**How events arrive.** GitHub sends the webhooks of every installation of the App to one URL, `POST /api/v1/webhooks/github` ([api.md, section 10](api.md#10-infrastructure)). The API checks the signature, turns the delivery into at most one `PushEvent` scoped by repository (`owner/name` in lower case), and hands it to the same `EventDispatcher` as Discord's (`@app/events`), which records it and queues the runs. Nothing is polled. The key is `delivery:<X-GitHub-Delivery>`: a redelivery starts nothing.
+
+**Who may watch what.** Before an event reaches a workflow, the dispatcher reads the owner's permissions on the repository with their own token (`GET /repos/{owner}/{repo}`; kept 5 minutes). Seeing the repository is enough, as on GitHub: no GitHub Action asks for more (a listener's `access` could ask for `write` or `admin`).
+
+**No loops.** What Hooked itself made in a user's name (an issue, a pull request, a comment: GitHub marks it `performed_via_github_app`) starts nothing. Pushes, branches and releases carry no such mark (see [Not covered yet](#not-covered-yet)).
+
+**Actions.** Every one takes `repo` (`owner/name`, `x-options: repos`), and every one outputs `repo`, `repoUrl` and `sender` (the login of who did it). An empty text filter matches anything, and text filters ignore case:
+
+| Action | GitHub event | Filters besides `repo` | Outputs besides the common ones |
+|---|---|---|---|
+| `push` | `push` to `refs/heads/*`, not a deleted branch | `branch` | `ref`, `branch`, `before`, `after`, `forced`, `commitCount`, `headCommitId`, `headCommitMessage`, `headCommitUrl`, `headCommitAuthor`, `pusher`, `compareUrl` |
+| `ref_created`, `ref_deleted` | `create`, `delete` | `refType` (`any`, `branch`, `tag`) | `refType`, `ref` |
+| `pull_request_opened`, `pull_request_closed` (not merged), `pull_request_merged` | `pull_request` `opened`, `closed` | `baseBranch` | `number`, `title`, `body`, `url`, `author`, `baseBranch`, `headBranch`, `headSha`, `draft`; `mergedBy` and `mergeCommitSha` when merged |
+| `pull_request_updated` | `pull_request` `synchronize`, `edited` | `baseBranch` | Same, and `change` (`commits` or `edited`) |
+| `pull_request_labeled` | `pull_request` `labeled` | `label` | Same, and `label` |
+| `review_requested` | `pull_request` `review_requested` | `reviewer` (login or team slug) | Same, and `reviewer`, `reviewerIsTeam` |
+| `review_submitted` | `pull_request_review` `submitted` | `reviewState` (`any`, `approved`, `changes_requested`, `commented`) | Same, and `reviewer`, `reviewState`, `reviewBody`, `reviewUrl` |
+| `issue_opened`, `issue_closed`, `issue_reopened` | `issues` | | `number`, `title`, `body`, `url`, `author`, `state`, `labels` (comma-separated); `stateReason` when closed |
+| `issue_assigned`, `issue_labeled` | `issues` `assigned`, `labeled` | `assignee`, `label` | Same, and `assignee` or `label` |
+| `new_comment` | `issue_comment` `created` | `on` (`any`, `issue`, `pull_request`), `keyword` | `number`, `title`, `isPullRequest`, `commentId`, `body`, `url`, `author` |
+| `repo_starred` | `star` `created` | | `starredAt`, `stars` |
+| `repo_forked` | `fork` | | `fork`, `forkUrl`, `forks` |
+| `discussion_created` | `discussion` `created` | `category` | `number`, `title`, `body`, `url`, `author`, `category` |
+
+There is no "watch" Action: GitHub's `watch` event fires when someone **stars** a repository, and subscribing to a repository's notifications sends no webhook at all.
+
+**REActions**, all as the user. `repo` is `owner/name` (`x-options: repos`, any repository you can see for `star_repo`), and `number` is the number of an issue or a pull request, which share their numbers. Lists (`labels`, `assignees`, `reviewers`) are comma-separated. Outputs in brackets:
+
+- **`create_issue`** {`title`, `body`, `labels`, `assignees`}, **`close_issue`** {`number`, `reason`: `completed` or `not_planned`}, **`reopen_issue`** {`number`}. [`number`, `url`, `state`]
+- **`comment`** {`number`, `body`}: on an issue or a pull request. [`commentId`, `url`]
+- **`add_labels`** {`number`, `labels`}, **`remove_label`** {`number`, `label`}. [`labels`: all of them after]
+- **`assign`** {`number`, `assignees`}. [`assignees`]
+- **`create_pull_request`** {`title`, `head`, `base` (default: the default branch), `body`, `draft`}. [`number`, `url`, `state`]
+- **`merge_pull_request`** {`number`, `method`: `merge`, `squash` or `rebase`, `commitTitle`}. [`sha`, `merged`]
+- **`request_review`** {`number`, `reviewers`, `teamReviewers`}: one of them at least. [`url`, `reviewers`]
+- **`create_branch`** {`branch`, `from` (default: the default branch)}: at the last commit of `from`. [`branch`, `sha`, `url`]
+- **`create_or_update_file`** {`path`, `content`, `message`, `branch`}: writes a whole text file of at most 1 MB in one commit, reading the current file first to replace it. [`created`, `commitSha`, `url`]
+- **`create_repo`** {`name`, `description`, `org` (default: the user's account), `private` (default true), `autoInit` (default true)}. [`repo`, `url`, `cloneUrl`]
+- **`star_repo`** {`repo`}. [`repo`]
+- **`add_collaborator`** {`username`, `permission`: `pull`, `triage`, `push` (default), `maintain` or `admin`}: an invitation, which they accept. [`invited`: false when they already had access, `invitationUrl`]
+- A repository, a branch or tag, a path and a login are checked before any call, then encoded into the URL segment by segment: `../../user` is refused.
+- Fails with `GitHub answered <status>: <GitHub's message>` (`422: Validation Failed: A pull request already exists for …`), and `GitHub answered 401: the access token was refused`.
+
 ### Gmail
 
 Acts in the workflow owner's Gmail account through the [Gmail API](https://developers.google.com/workspace/gmail/api/reference/rest), with their access token. The owner connects Gmail first (`POST /services/gmail/connection/authorize`); until then the workflow is blocked (`blockedBy`), and a run fails at the Gmail node.
@@ -187,13 +247,15 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 
 1. Write `<service>/<service>.connector.ts` in `server/libs/connectors/src/`, one folder per service: a `Connector` whose `serviceId` and REAction ids match the catalogue.
 2. Add it to the list built in the `ConnectorRegistry` constructor (`connector.registry.ts`). A connector that needs an app secret is a factory (`createDiscordConnector({ botToken })`); the secret goes in `ConnectorSecrets` and `ConnectorsModule`.
-3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet.
+3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (an SVG and a colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes.
 4. For an OAuth service, set `auth` with its provider and scopes, and call `context.accessToken()` in the handlers. A new provider is added to `@app/oauth` (`OAuthProviders`).
-5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` in the worker (the Discord Gateway connection, a webhook route).
+5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route).
 6. For a param that refers to something in the user's account (a channel, a folder), give it `x-options` (and `x-options-params` for the params it depends on) in the catalogue, and add the matching provider to the connector's `options`. The web builder then shows a list fed by `GET /services/{serviceId}/options/{optionsId}`: no frontend change, it reads all of this from the catalogue.
 7. Write `<service>/<service>.connector.spec.ts` beside it (or one spec per file, as `discord/` does). Replace `fetch` with a mock (`vi.stubGlobal('fetch', ...)`): tests never call the real service.
 
 ## Not covered yet
 
-- **Actions pushed to an HTTP route.** Discord pushes over a websocket the worker opens. A service that calls a URL instead (GitHub) needs `POST /webhooks/{serviceId}` ([api.md, section 10](api.md#10-infrastructure)), feeding the same `EventDispatcher`.
+- **GitHub loops through pushes, branches and releases.** What Hooked does in a user's name is marked on issues, pull requests and comments, never on commits, refs or releases: a workflow that writes a file on `push` to the same branch starts itself again.
+- **GitHub deliveries missed while the API was down.** GitHub doesn't retry; they can be redelivered from the App's settings (**Advanced**), or with `POST /app/hook/deliveries/{id}/attempts`.
+- **A user who revokes the App on GitHub.** The connection stays `active` until a call is refused; the `github_app_authorization` webhook could mark it `needs_reauth` at once.
 - **Gmail's `new_email` Action.** Gmail only has REActions: a Gmail trigger needs a poller on the account's history.

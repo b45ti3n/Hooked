@@ -12,9 +12,9 @@ import {
 } from './common/schemas/problem.schema.js';
 
 const config = new DocumentBuilder()
-  .setTitle('Area API')
+  .setTitle('Hooked API')
   .setDescription(
-    'HTTP API of AREA. The contract is docs/api.md; this description is generated from the code and committed as server/openapi.json.',
+    'HTTP API of Hooked. The contract is docs/api.md; this description is generated from the code and committed as server/openapi.json.',
   )
   .setVersion('1.0')
   .addBearerAuth()
@@ -27,7 +27,6 @@ const config = new DocumentBuilder()
  */
 export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
   const document = SwaggerModule.createDocument(app, config);
-  // Referenced by `@ApiProblem()` responses, which no decorator registers.
   document.components = {
     ...document.components,
     schemas: {

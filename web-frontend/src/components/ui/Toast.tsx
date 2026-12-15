@@ -6,12 +6,13 @@ import {
   UNSTABLE_ToastContent as ToastContent,
   UNSTABLE_ToastRegion as AriaToastRegion,
 } from 'react-aria-components';
+import { CloseIcon } from './icons';
 import { toastQueue, type ToastTone } from './toastQueue';
 
 const toneClass: Record<ToastTone, string> = {
-  info: 'border-l-primary',
-  success: 'border-l-success',
-  error: 'border-l-danger',
+  info: 'bg-live',
+  success: 'bg-success',
+  error: 'bg-danger',
 };
 
 /** Renders the queued toasts. Mount it once, in the root route. */
@@ -21,15 +22,19 @@ export function ToastRegion() {
     <AriaToastRegion
       queue={toastQueue}
       aria-label={t('common.notifications')}
-      className="fixed right-4 bottom-4 z-50 flex flex-col-reverse gap-2 outline-none"
+      className="pointer-events-none fixed right-4 bottom-4 left-4 z-50 flex flex-col-reverse items-end gap-2 outline-none"
     >
       {({ toast }) => (
         <AriaToast
           toast={toast}
-          className={`flex w-80 items-start gap-3 rounded-md border border-l-4 border-border bg-surface p-3 shadow-lg outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus ${toneClass[toast.content.tone ?? 'info']}`}
+          className="pointer-events-auto relative flex w-full max-w-sm items-start gap-3 overflow-hidden rounded-card border border-line bg-surface py-3 pr-2 pl-5 text-text shadow-lg shadow-scrim/25 outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus"
         >
-          <ToastContent className="flex flex-1 flex-col gap-0.5">
-            <Text slot="title" className="text-sm font-semibold">
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1.5 ${toneClass[toast.content.tone ?? 'info']}`}
+          />
+          <ToastContent className="flex flex-1 flex-col gap-0.5 py-1">
+            <Text slot="title" className="text-sm font-bold">
               {toast.content.title}
             </Text>
             {toast.content.description && (
@@ -41,9 +46,9 @@ export function ToastRegion() {
           <Button
             slot="close"
             aria-label={t('common.dismiss')}
-            className="rounded px-1 text-muted outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[hovered]:text-text"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted outline-none data-[focus-visible]:outline-3 data-[focus-visible]:outline-focus data-[hovered]:bg-subtle data-[hovered]:text-text"
           >
-            <span aria-hidden="true">✕</span>
+            <CloseIcon />
           </Button>
         </AriaToast>
       )}

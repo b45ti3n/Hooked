@@ -8,6 +8,7 @@ const ISSUE_CODES = [
   'missing_reaction',
   'missing_operand',
   'no_reaction',
+  'trigger_count',
   'too_many_nodes',
   'unreachable_node',
   'condition_branches',
@@ -39,7 +40,6 @@ export function useIssueMessage() {
     return t(`workflows.issues.${issue.code as IssueCode}`, {
       reference: `{{ ${String(params.reference ?? '')} }}`,
       max: Number(params.max ?? 50),
-      // The reference is shown as is, not escaped as HTML.
       interpolation: { escapeValue: false },
     });
   };

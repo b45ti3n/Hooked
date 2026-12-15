@@ -89,7 +89,6 @@ describe('Discord reactions', () => {
       });
       const [, post] = calls()[2];
       expect(post.headers).toMatchObject({ Authorization: 'Bot bot-token' });
-      // The engine aborts it on timeout: the request must not outlive its node.
       expect(post.signal).toBe(context.signal);
       expect(bodyOf(calls()[2])).toEqual({
         content: 'Deploy done',

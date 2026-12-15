@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "area"
+rootProject.name = "hooked"
 include(":app")
  

@@ -16,3 +16,16 @@ export const signedInSchema = z
 
 /** Answer of `/auth/register`: always `{}`. */
 export const registeredSchema = z.object({});
+
+/** Answer of `GET /auth/providers`: the "Sign in with…" buttons. */
+export const signInProvidersSchema = z.array(
+  z.object({
+    id: z.string().describe('In `/auth/oidc/{provider}/…`, such as `google`'),
+    name: z.string().describe('To show on the button, such as `Google`'),
+  }),
+);
+
+/** Answer of `POST /auth/oidc/{provider}/authorize`. */
+export const oidcAuthorizationSchema = z.object({
+  authorizationUrl: z.url().describe('Sign-in page of the provider, to open'),
+});

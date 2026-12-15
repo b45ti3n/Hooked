@@ -149,7 +149,6 @@ describe('Runs (e2e)', () => {
     it('pages through the history without skipping or repeating a run', async () => {
       const ada = await signedIn('ada@example.com');
       const id = await workflow(ada, 'Ping Discord');
-      // Two runs queued at the same moment: the id tells them apart.
       for (const minute of [0, 1, 2, 2, 3]) await run(id, minute);
 
       const seen: string[] = [];
@@ -246,7 +245,6 @@ describe('Runs (e2e)', () => {
           },
         ],
       });
-      // A field a node has no value for is left out.
       expect(response.body.nodes[0]).not.toHaveProperty('input');
       expect(response.body.nodes[1]).not.toHaveProperty('output');
     });

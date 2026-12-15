@@ -13,19 +13,19 @@ export interface AccountExistsData {
 
 const TEXT = {
   en: {
-    subject: 'You already have an AREA account',
+    subject: 'You already have a Hooked account',
     intro:
-      'Someone tried to create an AREA account with this email address, but you already have one.',
-    action: 'Sign in to AREA',
+      'Someone tried to create a Hooked account with this email address, but you already have one.',
+    action: 'Sign in to Hooked',
     forgot: 'Forgot your password? Use "Forgot password" on the sign-in page.',
     ignore:
       "If it wasn't you, you can ignore this email: nothing changed on your account.",
   },
   fr: {
-    subject: 'Vous avez déjà un compte AREA',
+    subject: 'Vous avez déjà un compte Hooked',
     intro:
-      'Quelqu’un a essayé de créer un compte AREA avec cette adresse e-mail, mais vous en avez déjà un.',
-    action: 'Se connecter à AREA',
+      'Quelqu’un a essayé de créer un compte Hooked avec cette adresse e-mail, mais vous en avez déjà un.',
+    action: 'Se connecter à Hooked',
     forgot:
       'Mot de passe oublié ? Utilisez « Mot de passe oublié » sur la page de connexion.',
     ignore:

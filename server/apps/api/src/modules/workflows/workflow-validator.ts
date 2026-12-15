@@ -61,9 +61,6 @@ export function createDefinitionValidator(
   };
 }
 
-// ---------------------------------------------------------------------------------------
-// Catalogue
-
 interface CatalogEntry {
   outputs: string[];
   validateParams: ValidateFunction;
@@ -143,9 +140,6 @@ function acceptTemplates(format: Format): Format {
   return format;
 }
 
-// ---------------------------------------------------------------------------------------
-// Shape errors
-
 type ShapeIssue = Parameters<typeof toFieldErrors>[0][number];
 
 /** A node with no or an unknown `type`: says which types exist. */
@@ -174,9 +168,6 @@ function withNodeId(error: FieldError, input: unknown): FieldError {
   const { path, ...rest } = error;
   return { path, nodeId: id, ...rest };
 }
-
-// ---------------------------------------------------------------------------------------
-// Rules
 
 /** Rule numbers refer to the table of docs/api.md, section 8. */
 class RuleCheck {

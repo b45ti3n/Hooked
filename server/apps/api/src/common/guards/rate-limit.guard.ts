@@ -10,7 +10,6 @@ import { ApiError } from '../errors/api-error.js';
 
 /** The email of the request body, as the routes store it, or `undefined` without one. */
 function emailOf(request: Request): string | undefined {
-  // The guard runs before the validation pipe: the body is still raw.
   const email = (request.body as { email?: unknown } | undefined)?.email;
   return typeof email === 'string' ? email.trim().toLowerCase() : undefined;
 }
@@ -26,7 +25,6 @@ export const RATE_LIMITS: ThrottlerOptions[] = [
     limit: 10,
     ttl: minutes(15),
     getTracker: (request) => emailOf(request as Request) ?? '',
-    // A body without an email is refused by the validation pipe anyway.
     skipIf: (context) =>
       emailOf(context.switchToHttp().getRequest<Request>()) === undefined,
   },

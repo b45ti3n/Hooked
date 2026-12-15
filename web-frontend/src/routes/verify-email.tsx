@@ -4,6 +4,7 @@ import { authErrorCode } from '../auth';
 import { useAuthErrorMessage } from '../auth/useAuthErrorMessage';
 import { AuthLayout } from '../components/AuthLayout';
 import { FormAlert } from '../components/FormAlert';
+import { linkClass } from '../components/ui/fieldStyles';
 
 export const Route = createFileRoute('/verify-email')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -46,11 +47,11 @@ function VerifyEmailPage() {
       )}
 
       <div className="flex gap-4 text-sm">
-        <Link to="/login" className="font-medium text-primary underline">
+        <Link to="/login" className={linkClass}>
           {t('auth.verify.login')}
         </Link>
         {result.status !== 'confirmed' && (
-          <Link to="/register" className="font-medium text-primary underline">
+          <Link to="/register" className={linkClass}>
             {t('auth.verify.register')}
           </Link>
         )}
