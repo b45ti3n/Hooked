@@ -25,13 +25,17 @@ export interface DispatchMatch {
 }
 
 /**
- * Turns an event a service pushed (a Discord Gateway dispatch, a GitHub webhook…) into
- * runs, with no polling. The event goes to the enabled workflows whose trigger is a pushed
- * Action of the service listening to its type, in its scope (`params.guildId` or
- * `params.repo` equal to `event.scope`, case ignored), whose owner may watch that scope
- * with the access the Action needs. For each one the listener's filters match, the event
- * is recorded in `hook_events` and a run queued, in one transaction: an event delivered
- * twice starts one run.
+ * Turns an event a service pushed (a Discord Gateway dispatch, a GitHub webhook, an Outlook
+ * change notification…) into runs, with no polling. The event goes to the enabled workflows
+ * whose trigger is a pushed Action of the service listening to its type, in its scope:
+ *
+ * - for a `param` source, `params.guildId` or `params.repo` equal to `event.scope`, case
+ *   ignored, and only when the owner may watch that scope with the access the Action needs;
+ * - for an `owner` source, the workflows of the user `event.scope`, the owner of the account
+ *   the event was read from: nothing to check.
+ *
+ * For each one the listener's filters match, the event is recorded in `hook_events` and a
+ * run queued, in one transaction: an event delivered twice starts one run.
  *
  * The owners are checked together, not one after the other: GitHub waits 10 seconds at
  * most for the answer to a webhook.
@@ -76,7 +80,9 @@ export class EventDispatcher {
           eq(workflows.enabled, true),
           eq(workflowTriggers.serviceId, serviceId),
           inArray(workflowTriggers.actionId, actionIds),
-          sql`lower(${workflowTriggers.params} ->> ${push.scopeParam}) = ${event.scope}`,
+          push.kind === 'owner'
+            ? eq(workflows.userId, event.scope)
+            : sql`lower(${workflowTriggers.params} ->> ${push.scopeParam}) = ${event.scope}`,
         ),
       );
 
@@ -88,12 +94,14 @@ export class EventDispatcher {
     });
     const allowed = await Promise.all(
       triggered.map((candidate) =>
-        this.canWatch(
-          candidate.userId,
-          serviceId,
-          event.scope,
-          candidate.listener.access,
-        ),
+        push.kind === 'owner'
+          ? Promise.resolve(true)
+          : this.canWatch(
+              candidate.userId,
+              serviceId,
+              event.scope,
+              candidate.listener.access,
+            ),
       ),
     );
 
@@ -137,6 +145,7 @@ export class EventDispatcher {
     if (cached && cached.until > now) return cached.allowed;
 
     const push = this.registry.getPushSource(serviceId);
+    if (push.kind !== 'param') return Promise.resolve(true);
     const allowed = push
       .canWatch(
         scope,

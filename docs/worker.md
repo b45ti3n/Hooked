@@ -7,13 +7,15 @@ Where the worker fits among the other components is in [architecture.md](archite
 | Every | What | Code |
 |---|---|---|
 | 1 second | Takes pending runs and executes them | `runs/run-executor.ts`, `runs/run-queue.ts` |
+| 2 seconds | Reads the emails of the queued Outlook notifications, and dispatches them | `outlook/outlook-notifications.ts` |
 | 10 seconds | Polls the triggers of enabled workflows, and queues a run for each new event | `triggers/trigger-poller.ts` |
 | 1 minute | Fails the runs stuck in `running` | `runs/run-queue.ts` (`sweepStale`) |
+| 1 minute | Keeps one Graph subscription per Outlook mailbox that needs one | `outlook/outlook-subscriptions.ts` |
 | 1 hour | Deletes the rows nothing will read again | `cleanup/expired-rows.ts` |
 
 A round still going when the next one is due makes that one skip, so rounds never pile up.
 
-Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). GitHub's events don't go through the worker: GitHub calls the API, which queues their runs the same way ([below](#pushed-actions-github)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
+Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). GitHub's events don't go through the worker: GitHub calls the API, which queues their runs the same way ([below](#pushed-actions-github)). Microsoft Graph calls the API for Outlook Mail, which only queues the notifications: the worker reads the emails and queues the runs ([below](#pushed-actions-outlook-mail)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
 
 ```mermaid
 flowchart LR
@@ -126,6 +128,36 @@ flowchart LR
   worker[Worker] -- claim --> runs
 ```
 
+## Pushed Actions (Outlook Mail)
+
+Microsoft Graph calls a URL when an email of a watched Inbox is created or updated (a [change notification](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks)): nothing asks Outlook what's new. A notification only names the email, and Graph wants an answer within 3 seconds, so the work is split between the API and the worker:
+
+```mermaid
+sequenceDiagram
+  participant Graph as Microsoft Graph
+  participant API
+  participant DB as PostgreSQL
+  participant W as Worker
+  participant D as EventDispatcher
+
+  Note over W,Graph: every minute, OutlookSubscriptions:<br/>subscribe, renew (3 days, renewed a day before), end
+  Graph->>API: POST /webhooks/outlook_mail {subscriptionId, clientState, changeType, id}
+  API->>DB: subscription by id, clientState checked
+  API->>DB: push_notifications row
+  API-->>Graph: 202
+  W->>DB: every 2 s: notifications, FOR UPDATE SKIP LOCKED
+  W->>Graph: GET /me/messages/{id}, with the owner's token
+  W->>D: PushEvents, scope = owner's user id
+  D->>DB: hook_events + pending run (one transaction)
+  W->>DB: delete the notifications
+```
+
+1. **Subscribing** (`OutlookSubscriptions.reconcile`, every minute, by the worker holding a transaction-level advisory lock). An Outlook Mail connection that is `active`, and whose owner has an enabled workflow started by Outlook Mail, gets one Graph subscription on its Inbox (`created,updated`), for 3 days, with a random `clientState`: a `push_subscriptions` row (`service_id = outlook_mail`), Graph's id in `external_id` and the secret's SHA-256 in `secret_hash`. It is renewed when it ends within a day (or at once when Graph sends `reauthorizationRequired`), subscribed again when Graph no longer has it, and ended when no workflow needs it any more. A newly enabled workflow is watched within a minute. Without `OUTLOOK_NOTIFICATION_URL`, nothing is subscribed.
+2. **Receiving** (the API, `POST /api/v1/webhooks/outlook_mail`, [api.md](api.md#10-infrastructure)). Graph first checks the URL with `?validationToken=`, answered as plain text. A notification naming a stored subscription must carry its `clientState`, or the whole delivery is refused (`401`). One naming an unknown subscription (its connection was deleted) is ignored with `202`, so Graph doesn't retry it. Change notifications become `push_notifications` rows (`payload`: `changeType`, `messageId`); lifecycle ones renew (`reauthorizationRequired`) or forget (`subscriptionRemoved`) the subscription, or are logged (`missed`).
+3. **Reading** (`OutlookNotifications.drain`, every 2 seconds, through the generic `PushNotificationQueue`, `push/push-notification-queue.ts`). Up to 50 `outlook_mail` notifications, taken `FOR UPDATE SKIP LOCKED`; those of one email are grouped and read once (`GET /me/messages/{id}` with immutable ids). The email becomes `PushEvent`s ([connectors.md](connectors.md#outlook-mail)) with `scope` set to the owner's user id, and `EventDispatcher.dispatch` queues the runs of the owner's matching workflows only (`push.kind = 'owner'`). The rows are then deleted. An email deleted since, or an owner who must reconnect, drops the notification. Another failure retries it after 30 s, 1, 2, then 4 minutes, and gives up after 5 tries. Rows older than a day are dropped.
+
+A worker that stops between dispatching and deleting reads the same notifications again; `hook_events` drops the duplicates. Graph retries a delivery the API didn't answer for up to 4 hours, so a short API outage loses nothing; a longer one, or notifications Graph drops, are lost.
+
 ## Stopping
 
 On `SIGTERM` or `SIGINT`, the worker stops claiming runs at once, lets the runs it already claimed finish, then closes its database connection. Runs still `pending` stay for the next worker. A run can take up to 25 minutes (50 nodes of 30 seconds), so give the container enough time to stop (`stop_grace_period`) or expect the sweeper to fail what was cut off.
@@ -158,6 +190,8 @@ Once an hour, the worker deletes:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | (required) | Refreshes Discord access tokens. The same values as the API's ([oauth.md](oauth.md#setting-up-discord)) |
 | `DISCORD_BOT_TOKEN` | (required) | The Hooked bot: the Gateway connection and the Discord REActions act as it |
 | `DISCORD_GATEWAY_ENABLED` | `true` | Whether this worker may hold the Gateway connection. The e2e tests set `false`: they call `DiscordGateway.handle` with fake dispatches |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT` | (required; tenant `common`) | Refreshes Microsoft access tokens. The same values as the API's ([oauth.md](oauth.md#setting-up-microsoft)) |
+| `OUTLOOK_NOTIFICATION_URL` | (unset) | Where Graph sends the Outlook notifications: the API's `/api/v1/webhooks/outlook_mail` at a public HTTPS address. Unset (local development without a tunnel): no mailbox is subscribed, and the Outlook Mail Actions never start |
 
 ## Tests
 
@@ -166,7 +200,9 @@ Once an hour, the worker deletes:
 - `apps/worker/test/*.e2e-spec.ts`: the queue, the executor, the poller and the sweeper on the test database (`pnpm test:e2e`), with the real connectors and `fetch` replaced.
   `triggers.e2e-spec.ts` covers the scheduling and the deduplication: one run per due event, no run twice for the same event (even with an old cursor), a worker restarted in the middle that picks up where it left off, a workflow locked by another worker, disabled workflows, a failing poller.
   `discord-events.e2e-spec.ts` covers pushed events: one run per matching workflow, none twice for the same event, other servers and types, disabled workflows, owners who don't manage the server or aren't connected, interaction answers, and declaring slash commands.
-- `apps/api/test/webhooks.e2e-spec.ts` covers GitHub's deliveries through the API: one run per delivery, none for a redelivery, owners who can't see the repository, an event no Action listens to, bad signatures, a body that isn't JSON, a push larger than the JSON parser's limit, and a `ping`.
+- `outlook-events.e2e-spec.ts` covers Outlook: one run per matching workflow of the mailbox's owner and none for other users, none twice for the same email (notified twice, or created then updated), `email_flagged` once, disabled workflows, deleted emails, disconnected owners, retries then giving up; and the subscriptions: only for owners with an enabled Outlook workflow, renewed before the end, subscribed again when Graph lost one, ended when no longer needed.
+- `apps/api/test/outlook-webhooks.e2e-spec.ts` covers Graph's calls to the API: the validation token as plain text, notifications queued without calling Graph, unknown subscriptions ignored, a wrong `clientState` refused, bodies that aren't notifications, lifecycle events.
+- `apps/api/test/github-webhooks.e2e-spec.ts` covers GitHub's deliveries through the API: one run per delivery, none for a redelivery, owners who can't see the repository, an event no Action listens to, bad signatures, a body that isn't JSON, a push larger than the JSON parser's limit, and a `ping`.
 
 ## Not covered yet
 

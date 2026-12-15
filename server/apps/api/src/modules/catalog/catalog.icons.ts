@@ -61,3 +61,9 @@ export const GMAIL_ICON = logoIcon(
     '<path fill="#ea4335" d="M72 74V48l24 18 24-18v26L96 92"/>' +
     '<path fill="#c5221f" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2"/>',
 );
+
+/** An envelope, white on Outlook's blue. */
+export const OUTLOOK_MAIL_ICON = lineIcon(
+  '#0078d4',
+  '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+);

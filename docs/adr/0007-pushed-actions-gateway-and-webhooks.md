@@ -6,7 +6,7 @@
 | Date | 2026-12-12 (recorded 2026-12-14) |
 | Deciders | AREA team |
 | Full analysis | [Worker: pushed Actions (Discord)](../worker.md#pushed-actions-discord), [Worker: pushed Actions (GitHub)](../worker.md#pushed-actions-github), [Connectors](../connectors.md) |
-| Evidence | `apps/worker/test/discord-events.e2e-spec.ts`, `apps/api/test/webhooks.e2e-spec.ts`; PR [#136](https://github.com/b45ti3n/Area/pull/136), [#139](https://github.com/b45ti3n/Area/pull/139) |
+| Evidence | `apps/worker/test/discord-events.e2e-spec.ts`, `apps/api/test/github-webhooks.e2e-spec.ts`; PR [#136](https://github.com/b45ti3n/Area/pull/136), [#139](https://github.com/b45ti3n/Area/pull/139) |
 | Related | [ADR 0003](0003-job-queue-in-postgresql.md) (the queue and `hook_events`), [ADR 0006](0006-oauth-provider-clients-and-token-encryption.md) (connections) |
 
 ## Context
@@ -73,7 +73,7 @@ Both services offer push: Discord sends every event of the servers a bot is in o
 ## Confirmation
 
 - `discord-events.e2e-spec.ts`: one run per matching workflow, none twice for the same event, other servers ignored, owners without permission ignored, interaction answers, slash command sync.
-- `webhooks.e2e-spec.ts`: one run per delivery, none for a redelivery, bad signatures refused, owners who can't see the repository ignored.
+- `github-webhooks.e2e-spec.ts`: one run per delivery, none for a redelivery, bad signatures refused, owners who can't see the repository ignored.
 
 ## Pros and cons of the options
 

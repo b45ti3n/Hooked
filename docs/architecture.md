@@ -496,7 +496,7 @@ Known and accepted for the MVP:
 
 | Limit | Consequence | Next step |
 |---|---|---|
-| Every Action is polled | An event is seen up to 10 seconds late | Webhooks (`POST /webhooks/{serviceId}`, [api.md, section 10](api.md#10-infrastructure)) |
+| Every Action is polled | An event is seen up to 10 seconds late | Webhooks (`POST /webhooks/github`, `POST /webhooks/outlook_mail`, [api.md, section 10](api.md#10-infrastructure)) |
 | The executor polls the queue every second | Up to 1 second before a run starts | `LISTEN`/`NOTIFY`, inside `RunQueue` only |
 | No retry | A failed run stays failed | A retry policy per REAction |
 | A blocked workflow still polls | Its runs fail at the node of the disconnected service | Skip blocked workflows in the poller |

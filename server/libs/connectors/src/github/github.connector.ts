@@ -48,7 +48,7 @@ export const githubConnector: Connector = {
   serviceId: 'github',
   auth: { provider: 'github', scopes: GITHUB_SCOPES },
   listeners: githubListeners,
-  push: { scopeParam: 'repo', canWatch: canAccessRepo },
+  push: { kind: 'param', scopeParam: 'repo', canWatch: canAccessRepo },
   options: githubOptions,
   reactions: githubReactions,
 };

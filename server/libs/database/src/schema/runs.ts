@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigserial,
   check,
   index,
   integer,
@@ -10,6 +11,8 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { users } from './auth.js';
+import { connections } from './connections.js';
 import { workflows } from './workflows.js';
 
 export const hookState = pgTable('hook_state', {
@@ -87,4 +90,37 @@ export const nodeRuns = pgTable(
       sql`${t.status} IN ('succeeded', 'failed', 'skipped')`,
     ),
   ],
+);
+
+/**
+ * Notifications a service pushed to the API that the worker hasn't handled yet: some
+ * services want an answer within seconds (Microsoft Graph: 3), while handling one takes a
+ * call to the service with the owner's token (reading the email it names). The API only
+ * checks and stores them; the worker takes them by service (`PushNotificationQueue`), handles
+ * them and deletes the rows. A queue, like `runs`. `payload` is the service's: what the
+ * worker needs to handle it (Outlook: `changeType`, `messageId`).
+ */
+export const pushNotifications = pgTable(
+  'push_notifications',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    serviceId: text('service_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    payload: jsonb('payload').notNull(),
+    /** Failed tries so far: the worker gives up after a few. */
+    attempts: integer('attempts').notNull().default(0),
+    /** Not handled before this time: later after each failure. */
+    notBefore: timestamp('not_before', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    receivedAt: timestamp('received_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index('push_notifications_service_idx').on(t.serviceId, t.notBefore)],
 );

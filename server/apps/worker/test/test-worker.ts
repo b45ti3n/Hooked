@@ -10,6 +10,9 @@ import { ExpiredRows } from '../src/cleanup/expired-rows.js';
 import { validateEnv } from '../src/config/env.js';
 import { DiscordCommandSync } from '../src/discord/discord-commands.sync.js';
 import { DiscordGateway } from '../src/discord/discord-gateway.service.js';
+import { OutlookNotifications } from '../src/outlook/outlook-notifications.js';
+import { OutlookSubscriptions } from '../src/outlook/outlook-subscriptions.js';
+import { PushNotificationQueue } from '../src/push/push-notification-queue.js';
 import { RUN_EXECUTOR_OPTIONS, RunExecutor } from '../src/runs/run-executor.js';
 import { RunQueue } from '../src/runs/run-queue.js';
 import { TriggerPoller } from '../src/triggers/trigger-poller.js';
@@ -24,6 +27,8 @@ export interface TestWorker {
   /** Never connected in tests (`DISCORD_GATEWAY_ENABLED=false`): call `handle` instead. */
   gateway: DiscordGateway;
   expiredRows: ExpiredRows;
+  outlookNotifications: OutlookNotifications;
+  outlookSubscriptions: OutlookSubscriptions;
   /** Direct access to the test database. */
   db: pg.Pool;
   /** Empties the database. */
@@ -83,6 +88,9 @@ export async function createTestWorker(
       DiscordCommandSync,
       DiscordGateway,
       ExpiredRows,
+      OutlookNotifications,
+      OutlookSubscriptions,
+      PushNotificationQueue,
       {
         provide: RUN_EXECUTOR_OPTIONS,
         useValue: { ...options, concurrency: options.concurrency ?? 4 },
@@ -104,6 +112,8 @@ export async function createTestWorker(
     commandSync: module.get(DiscordCommandSync),
     gateway: module.get(DiscordGateway),
     expiredRows: module.get(ExpiredRows),
+    outlookNotifications: module.get(OutlookNotifications),
+    outlookSubscriptions: module.get(OutlookSubscriptions),
     db,
     async reset() {
       await db.query('TRUNCATE users CASCADE');

@@ -50,6 +50,13 @@
       "when": 1797234293532,
       "tag": "0006_login_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797332198797,
+      "tag": "0007_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

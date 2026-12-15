@@ -1,13 +1,13 @@
 # Data model
 
-Database: PostgreSQL. 15 tables, grouped in four stories.
+Database: PostgreSQL. 17 tables, grouped in four stories.
 
 | Story | Tables |
 |---|---|
 | Sign in to Hooked | `users`, `user_credentials`, `email_verification_tokens`, `identities`, `refresh_tokens` |
-| Connect a service | `connections`, `subscriptions`, `oauth_flows` |
+| Connect a service | `connections`, `subscriptions`, `oauth_flows`, `push_subscriptions` |
 | Define an automation | `workflows`, `workflow_triggers` |
-| Run it | `hook_state`, `hook_events`, `runs`, `node_runs` |
+| Run it | `hook_state`, `hook_events`, `runs`, `node_runs`, `push_notifications` |
 
 ```mermaid
 erDiagram
@@ -19,6 +19,8 @@ erDiagram
   users ||--o{ connections : has
   users ||--o{ subscriptions : has
   connections |o--o| subscriptions : used_by
+  connections ||--o{ push_subscriptions : watched_by
+  connections ||--o{ push_notifications : queues
   users |o--o{ oauth_flows : starts
   users ||--o{ workflows : owns
   workflows ||--|| workflow_triggers : has
@@ -75,6 +77,24 @@ erDiagram
     uuid user_id FK
     text service_id
     uuid connection_id FK
+  }
+  push_subscriptions {
+    uuid id PK
+    text service_id
+    uuid connection_id FK
+    text resource "unique per connection"
+    text external_id "the service's, unique per service"
+    text secret_hash "SHA-256, hex"
+    jsonb cursor
+    timestamptz expires_at
+  }
+  push_notifications {
+    bigserial id PK
+    text service_id
+    uuid connection_id FK
+    jsonb payload
+    int attempts
+    timestamptz not_before
   }
   oauth_flows {
     text state_hash PK "SHA-256, hex"
@@ -137,6 +157,7 @@ Only the key columns are shown. The full definitions are in the Drizzle schema (
 - **Only standard PostgreSQL types.** No extension and no custom type. Emails are stored as `text` and kept unique without regard to case by a unique index on `lower(email)`; the server also saves them in lower case. Hashes are stored as `text`: a SHA-256 written in lower-case hexadecimal (64 characters).
 - **An email is confirmed by a single-use token.** `email_verification_tokens` keeps the SHA-256 of the token sent by email, valid 24 hours. Using it sets `used_at` and `users.email_verified_at` in one statement, so it works once even under concurrent requests. A new token deletes the unused ones of the same user. Sign-in with a password requires `email_verified_at`.
 - **An OAuth flow is bound to what it was started for.** A `connect` flow keeps its `service_id` (a CHECK makes it required for `connect` and absent for `login`), and the callback refuses a flow started for another service, even at the same provider: one service's consent must never connect another.
+- **Pushed services with subscriptions share two tables.** Some services only push the events of an account after Hooked subscribes to it, with the owner's token, for a few days at a time (Microsoft Graph today; Google Calendar channels, Gmail watches or Twitch EventSub later). `push_subscriptions` keeps one row per subscription: the service's id of it (what its notifications name), the hash of the secret its notifications carry, when it ends, and a `cursor` for services that read changes from one. Some of these services also want an answer within seconds while handling a notification takes a call to them: the API stores it in `push_notifications` with a `payload` of the service's, and the worker handles and deletes it ([worker.md](worker.md#pushed-actions-outlook-mail)), a queue like `runs`. Both are keyed by `service_id`; deleting the connection deletes its rows. A new service of this kind needs no new table.
 - **Tokens are never stored in clear text.** Third party tokens are encrypted (`*_enc`, with `key_id` to support key rotation). Session tokens and OAuth states are stored as hashes. No token appears in `runs`, `node_runs` or logs.
 
 ## Changing the schema

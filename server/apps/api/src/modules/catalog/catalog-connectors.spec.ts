@@ -56,12 +56,12 @@ describe('catalogue and connectors', () => {
     ).toEqual(offered('actions'));
   });
 
-  it('routes the pushed events of a service by a param every pushed Action has', () => {
+  it("routes the pushed events of a service by a param every pushed Action has, unless they are the owner's own", () => {
     for (const connector of connectors) {
       expect(connector.push !== undefined).toBe(
         connector.listeners !== undefined,
       );
-      if (!connector.push) continue;
+      if (connector.push?.kind !== 'param') continue;
       const service = CATALOG.services.find(
         (s) => s.id === connector.serviceId,
       )!;
@@ -326,6 +326,43 @@ describe('catalogue and connectors', () => {
         const check = validate(definition(params));
         expect(check.valid).toBe(false);
       }
+    });
+
+    it('is valid with an Outlook trigger whose outputs feed Outlook reactions', () => {
+      const check = validate({
+        nodes: [
+          {
+            id: 'trigger',
+            type: 'trigger',
+            service: 'outlook_mail',
+            action: 'new_email',
+            params: { from: 'contoso.com', hasAttachment: 'yes' },
+          },
+          {
+            id: 'forward',
+            type: 'reaction',
+            service: 'outlook_mail',
+            reaction: 'forward_email',
+            params: {
+              messageId: '{{ trigger.messageId }}',
+              to: 'accounting@example.com',
+              comment: 'From {{ trigger.fromName }}',
+            },
+          },
+          {
+            id: 'archive',
+            type: 'reaction',
+            service: 'outlook_mail',
+            reaction: 'move_email',
+            params: { messageId: '{{ trigger.messageId }}', folder: 'archive' },
+          },
+        ],
+        edges: [
+          { from: 'trigger', to: 'forward' },
+          { from: 'forward', to: 'archive' },
+        ],
+      });
+      expect(check).toMatchObject({ valid: true });
     });
 
     it('is valid with both Gmail reactions, the reply answering the sent email', () => {

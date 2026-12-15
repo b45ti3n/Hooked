@@ -11,6 +11,9 @@ import { ExpiredRows } from './cleanup/expired-rows.js';
 import { validateEnv, type WorkerEnv } from './config/env.js';
 import { DiscordCommandSync } from './discord/discord-commands.sync.js';
 import { DiscordGateway } from './discord/discord-gateway.service.js';
+import { OutlookNotifications } from './outlook/outlook-notifications.js';
+import { OutlookSubscriptions } from './outlook/outlook-subscriptions.js';
+import { PushNotificationQueue } from './push/push-notification-queue.js';
 import { RUN_EXECUTOR_OPTIONS, RunExecutor } from './runs/run-executor.js';
 import { RunQueue } from './runs/run-queue.js';
 import { TriggerPoller } from './triggers/trigger-poller.js';
@@ -52,6 +55,9 @@ import { WorkerService } from './worker.service.js';
     DiscordGateway,
     WorkerScheduler,
     ExpiredRows,
+    OutlookNotifications,
+    OutlookSubscriptions,
+    PushNotificationQueue,
     {
       provide: RUN_EXECUTOR_OPTIONS,
       inject: [ConfigService],

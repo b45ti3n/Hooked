@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+#### Server
+- Outlook Mail service through Microsoft Graph: Microsoft OAuth provider (work, school and personal accounts), `new_email` and `email_flagged` Actions pushed by Graph change notifications on `POST /api/v1/webhooks/outlook_mail`, and REActions to send, reply to, forward, draft, move, delete, mark and flag emails, with `folders` options. The worker keeps one Graph subscription per watched mailbox and reads the queued notifications; nothing is polled.
+- Owner-scoped pushed events (`push.kind = 'owner'`): events read from the owner's own account reach only the owner's workflows.
+- Generic `push_subscriptions` and `push_notifications` tables (migration `0007`), with the worker's `PushNotificationQueue`: the subscriptions Hooked holds at services that push per-account events, and the notifications the API queued for the worker. Outlook Mail is the first to use them.
+
+### Changed
+- Server: `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` are required by the API and the worker; the worker reads `OUTLOOK_NOTIFICATION_URL`. Catalogue version `1.2.0`.
+- Server: GitHub's webhook route is declared as `POST /api/v1/webhooks/github` (was `/webhooks/{serviceId}`, which only accepted `github`), served by `GitHubWebhooksService`. Same URL for GitHub; OpenAPI operation `WebhooksController_receiveGitHub`.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

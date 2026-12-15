@@ -36,10 +36,12 @@ export type ActionPoller = (
 ) => Promise<{ events: TriggerEvent[]; cursor: unknown }>;
 
 /**
- * An event the service pushed (a Discord Gateway dispatch, a GitHub webhook…), turned into
- * a flat shape by its connector. `scope` routes it: it only reaches the workflows whose
- * trigger has `params[scopeParam]` equal to it, case ignored (a Discord server id, a GitHub
- * repository). The connector gives it in lower case.
+ * An event the service pushed (a Discord Gateway dispatch, a GitHub webhook, an Outlook
+ * change notification…), turned into a flat shape by its connector. `scope` routes it (see
+ * `PushSource`): for a `param` source it only reaches the workflows whose trigger has
+ * `params[scopeParam]` equal to it, case ignored (a Discord server id, a GitHub repository),
+ * and the connector gives it in lower case; for an `owner` source it is the id of the
+ * Hooked user whose account the event comes from, set by whoever read the event.
  */
 export interface PushEvent {
   /** What happened, such as `message_create`. Listeners subscribe to types. */
@@ -59,7 +61,8 @@ export interface ActionListener {
   events: readonly string[];
   /**
    * The access to the scope the owner needs, passed to `PushSource.canWatch`: what it means
-   * is the service's (GitHub: `write`, `admin`). Absent for the service's default.
+   * is the service's (GitHub: `write`, `admin`). Absent for the service's default. Only
+   * meaningful for a `param` source: an `owner` source checks nothing.
    */
   access?: string;
   match(params: Record<string, unknown>, event: PushEvent): TriggerEvent | null;
@@ -72,21 +75,32 @@ export interface OwnerContext {
   signal: AbortSignal;
 }
 
-/** How a service's pushed events reach the workflows allowed to see them. */
-export interface PushSource {
-  /** The trigger param compared with `PushEvent.scope`. */
-  scopeParam: string;
-  /**
-   * Whether the owner may watch `scope`, with the `access` an Action needs (its listener's,
-   * `undefined` for the default): without it, anyone could read the events of a scope by
-   * naming it in a trigger.
-   */
-  canWatch(
-    scope: string,
-    context: OwnerContext,
-    access?: string,
-  ): Promise<boolean>;
-}
+/**
+ * How a service's pushed events reach the workflows allowed to see them.
+ *
+ * - `param`: a shared scope (a Discord server, a GitHub repository), named by a trigger
+ *   param. Anyone could name it, so the owner's access is checked with `canWatch`.
+ * - `owner`: the owner's own account (an Outlook mailbox). `PushEvent.scope` is the owner's
+ *   user id: the event was read with their own token, so there is nothing to name and
+ *   nothing to check.
+ */
+export type PushSource =
+  | {
+      kind: 'param';
+      /** The trigger param compared with `PushEvent.scope`. */
+      scopeParam: string;
+      /**
+       * Whether the owner may watch `scope`, with the `access` an Action needs (its
+       * listener's, `undefined` for the default): without it, anyone could read the events of
+       * a scope by naming it in a trigger.
+       */
+      canWatch(
+        scope: string,
+        context: OwnerContext,
+        access?: string,
+      ): Promise<boolean>;
+    }
+  | { kind: 'owner' };
 
 /** One choice for a param that names something in the user's account. */
 export interface Option {
@@ -106,7 +120,7 @@ export type OptionsProvider = (
 /** How the user connects a service with OAuth 2.0. */
 export interface ConnectorAuth {
   /** Who issues the tokens: an id of `@app/oauth`'s providers. */
-  provider: 'google' | 'discord' | 'github';
+  provider: 'google' | 'discord' | 'github' | 'microsoft';
   /**
    * What the Actions and REActions need. The connection is refused without all of them.
    * Empty for a GitHub App, whose permissions are set on the App, not asked for.
