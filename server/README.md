@@ -37,9 +37,11 @@ The server reads the repository's root `.env`, which Docker Compose and the web 
 
 | Command | What it does |
 |---|---|
+| `pnpm dev` | Start the API and the worker together, with hot reload |
 | `pnpm dev:api` | Start the API with hot reload |
 | `pnpm dev:worker` | Start the worker with hot reload |
 | `pnpm build` | Build both apps into `dist/` |
+| `pnpm start` | Run both built apps together |
 | `pnpm start:api` · `pnpm start:worker` | Run a built app |
 | `pnpm lint` | Lint with oxlint (type-aware) |
 | `pnpm typecheck` | Type-check with `tsc` |

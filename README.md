@@ -198,8 +198,7 @@ docker compose up -d postgres mailpit
 ```bash
 pnpm install
 pnpm db:migrate      # apply the migrations
-pnpm dev:api         # API on http://localhost:8080, with hot reload
-pnpm dev:worker      # worker, in another terminal
+pnpm dev             # API on http://localhost:8080 and worker, with hot reload
 ```
 
 After changing the schema in `libs/database/src/schema/`, generate a migration with `pnpm db:generate` (see [docs/data-model.md](docs/data-model.md#changing-the-schema)).
