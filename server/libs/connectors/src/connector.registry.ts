@@ -11,7 +11,7 @@ import type {
 import { createDiscordConnector } from './discord/discord.connector.js';
 import { githubConnector } from './github/github.connector.js';
 import { gmailConnector } from './gmail/gmail.connector.js';
-import { outlookMailConnector } from './outlook/outlook.connector.js';
+import { outlookConnector } from './outlook/outlook.connector.js';
 import { timerConnector } from './timer/timer.connector.js';
 
 /** The injection token of the app's own secrets: `ConnectorsModule` reads them from the env. */
@@ -28,7 +28,7 @@ export class ConnectorRegistry {
       createDiscordConnector({ botToken: secrets.discordBotToken }),
       githubConnector,
       gmailConnector,
-      outlookMailConnector,
+      outlookConnector,
       timerConnector,
     ];
     for (const connector of all) {

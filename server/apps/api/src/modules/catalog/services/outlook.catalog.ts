@@ -1,4 +1,4 @@
-import { OUTLOOK_MAIL_ICON } from '../catalog.icons.js';
+import { OUTLOOK_ICON } from '../catalog.icons.js';
 import type {
   ActionDefinition,
   ReactionDefinition,
@@ -6,7 +6,7 @@ import type {
 } from '../catalog.types.js';
 
 /**
- * Outlook Mail, through Microsoft Graph (`libs/connectors/src/outlook`). The Actions are
+ * Outlook, through Microsoft Graph (`libs/connectors/src/outlook`). The Actions are
  * pushed by Graph's change notifications on the owner's Inbox: there is no mailbox to choose,
  * so they have no required param. The REAction params are plain strings, without a pattern,
  * so a template (`{{ trigger.messageId }}`) fits; the connector refuses any value Outlook
@@ -270,12 +270,12 @@ const reactions: ReactionDefinition[] = [
   ),
 ];
 
-export const OUTLOOK_MAIL_SERVICE: ServiceDefinition = {
-  id: 'outlook_mail',
-  name: 'Outlook Mail',
+export const OUTLOOK_SERVICE: ServiceDefinition = {
+  id: 'outlook',
+  name: 'Outlook',
   description:
     'Reacts to the emails of your Microsoft account, and sends and sorts them in your name.',
-  icon: OUTLOOK_MAIL_ICON,
+  icon: OUTLOOK_ICON,
   auth: { type: 'oauth2', provider: 'microsoft' },
   actions,
   reactions,

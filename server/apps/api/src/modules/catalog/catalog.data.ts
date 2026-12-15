@@ -8,7 +8,7 @@ import { GMAIL_ICON, TIMER_ICON } from './catalog.icons.js';
 import type { Catalog } from './catalog.types.js';
 import { DISCORD_SERVICE } from './services/discord.catalog.js';
 import { GITHUB_SERVICE } from './services/github.catalog.js';
-import { OUTLOOK_MAIL_SERVICE } from './services/outlook-mail.catalog.js';
+import { OUTLOOK_SERVICE } from './services/outlook.catalog.js';
 
 /**
  * Only what the server can run: every Action and REAction here has its code in
@@ -169,7 +169,7 @@ export const CATALOG: Catalog = {
         },
       ],
     },
-    OUTLOOK_MAIL_SERVICE,
+    OUTLOOK_SERVICE,
   ],
   conditionOperators: [
     { id: 'equals', name: 'is equal to', operands: 2 },

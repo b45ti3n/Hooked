@@ -38,10 +38,10 @@ export class WebhooksController {
   ) {}
 
   @Public()
-  @Post('outlook_mail')
+  @Post('outlook')
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({
-    summary: 'Called by Microsoft Graph for Outlook Mail',
+    summary: 'Called by Microsoft Graph for Outlook',
     description:
       "Graph checks the URL with `?validationToken=`, answered with the token as plain text. Then it sends change and lifecycle notifications of the users' Inbox subscriptions, authenticated by each subscription's `clientState`. They are queued for the worker, which reads the emails and starts the runs.",
   })

@@ -68,7 +68,7 @@ export async function graphFetch<T>(
 function describe(status: number, message: string | undefined): string {
   if (status === 401) return 'Outlook refused the access token';
   if (status === 403) {
-    return 'Outlook refused: reconnect Outlook Mail to allow this action';
+    return 'Outlook refused: reconnect Outlook to allow this action';
   }
   return message
     ? `Outlook answered ${status}: ${message}`

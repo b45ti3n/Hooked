@@ -4,7 +4,7 @@ import request from 'supertest';
 import { expectToMatchContract } from './contract.js';
 import { createTestApp, type TestApp } from './test-app.js';
 
-const PATH = '/api/v1/webhooks/outlook_mail';
+const PATH = '/api/v1/webhooks/outlook';
 const CLIENT_STATE = 'the-client-state-secret';
 
 describe('Outlook webhooks (e2e)', () => {
@@ -27,7 +27,7 @@ describe('Outlook webhooks (e2e)', () => {
     await t.close();
   });
 
-  /** A user connected to Outlook Mail, with a stored Graph subscription. */
+  /** A user connected to Outlook, with a stored Graph subscription. */
   async function subscribed(subscriptionId = 'sub-1') {
     const { rows: users } = await t.db.query<{ id: string }>(
       'INSERT INTO users (email) VALUES ($1) RETURNING id',
@@ -39,14 +39,14 @@ describe('Outlook webhooks (e2e)', () => {
       `INSERT INTO connections
          (id, user_id, service_id, account_label, access_token_enc, key_id,
           access_expires_at, status)
-       VALUES ($1, $2, 'outlook_mail', 'ada@contoso.com', $3, $4,
+       VALUES ($1, $2, 'outlook', 'ada@contoso.com', $3, $4,
                now() + interval '1 hour', 'active')`,
       [connectionId, userId, encrypt('graph-token', key()), TOKEN_KEY_ID],
     );
     await t.db.query(
       `INSERT INTO push_subscriptions
          (service_id, connection_id, user_id, resource, external_id, secret_hash, expires_at)
-       VALUES ('outlook_mail', $1, $2, $3, $4, $5, now() + interval '3 days')`,
+       VALUES ('outlook', $1, $2, $3, $4, $5, now() + interval '3 days')`,
       [
         connectionId,
         userId,
@@ -114,15 +114,15 @@ describe('Outlook webhooks (e2e)', () => {
     ]).expect(202);
 
     expect(response.body).toEqual({ accepted: 2 });
-    expectToMatchContract(response, 'post', '/api/v1/webhooks/outlook_mail');
+    expectToMatchContract(response, 'post', '/api/v1/webhooks/outlook');
     expect(await queued()).toEqual([
       {
-        service_id: 'outlook_mail',
+        service_id: 'outlook',
         user_id: userId,
         payload: { changeType: 'created', messageId: 'AAkALg=' },
       },
       {
-        service_id: 'outlook_mail',
+        service_id: 'outlook',
         user_id: userId,
         payload: { changeType: 'updated', messageId: 'AAkBBB=' },
       },

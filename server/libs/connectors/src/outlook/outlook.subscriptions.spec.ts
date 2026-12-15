@@ -45,8 +45,7 @@ describe('Outlook subscriptions and options', () => {
     await expect(
       createSubscription(
         {
-          notificationUrl:
-            'https://hooked.example.com/api/v1/webhooks/outlook_mail',
+          notificationUrl: 'https://hooked.example.com/api/v1/webhooks/outlook',
           clientState: 'secret',
           now: NOW,
         },
@@ -58,10 +57,9 @@ describe('Outlook subscriptions and options', () => {
       method: 'POST',
       body: {
         changeType: 'created,updated',
-        notificationUrl:
-          'https://hooked.example.com/api/v1/webhooks/outlook_mail',
+        notificationUrl: 'https://hooked.example.com/api/v1/webhooks/outlook',
         lifecycleNotificationUrl:
-          'https://hooked.example.com/api/v1/webhooks/outlook_mail',
+          'https://hooked.example.com/api/v1/webhooks/outlook',
         resource: OUTLOOK_RESOURCE,
         expirationDateTime: LATER.toISOString(),
         clientState: 'secret',

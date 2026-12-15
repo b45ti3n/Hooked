@@ -21,7 +21,7 @@ export interface PushNotificationInput {
 }
 
 /**
- * What the webhooks of services with per-account subscriptions (Outlook Mail…) read and
+ * What the webhooks of services with per-account subscriptions (Outlook…) read and
  * write: `push_subscriptions` to recognize a notification, `push_notifications` to queue it.
  */
 @Injectable()

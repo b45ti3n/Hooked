@@ -1,6 +1,6 @@
 # Connecting services with OAuth2
 
-How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google), Discord, GitHub and Outlook Mail (Microsoft) are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
+How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google), Discord, GitHub and Outlook (Microsoft) are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
 
 Code:
 - `server/apps/api/src/services/`: the routes (`GET /services`, authorize, callback, disconnect) and the `oauth_flows`.
@@ -143,17 +143,17 @@ How it differs from Google:
 
 ## Setting up Microsoft
 
-One Microsoft Entra app registration serves the whole team, for Outlook Mail.
+One Microsoft Entra app registration serves the whole team, for Outlook.
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to **App registrations** → **New registration**. The registration lives in a Microsoft Entra tenant (a directory), so sign in with an account that has one:
    - a work or school account whose tenant lets users register applications;
    - or a personal account with an Azure subscription: signing up for [Azure](https://azure.microsoft.com/free) (or Azure for Students) creates a tenant, *Default Directory*. Sign in to the admin center, then pick that directory (⚙ **Settings** → **Directories + subscriptions**).
 
-   A personal account without a tenant is refused at sign-in ("Selected user account does not exist in tenant 'Microsoft Services'…"). This is about the admin center only: once registered as below, the app lets anyone sign in to Outlook Mail with a personal account too.
+   A personal account without a tenant is refused at sign-in ("Selected user account does not exist in tenant 'Microsoft Services'…"). This is about the admin center only: once registered as below, the app lets anyone sign in to Outlook with a personal account too.
 
    In the registration form:
    - **Supported account types**: *Accounts in any organizational directory and personal Microsoft accounts*, to match `MICROSOFT_TENANT=common`. A narrower choice needs the matching tenant (`organizations`, `consumers`, or the tenant id).
-   - **Redirect URI**: platform **Web**, `http://localhost:8080/api/v1/services/outlook_mail/connection/callback` (`<API_URL>/api/v1/services/outlook_mail/connection/callback`). Microsoft accepts `http` only for `localhost`.
+   - **Redirect URI**: platform **Web**, `http://localhost:8080/api/v1/services/outlook/connection/callback` (`<API_URL>/api/v1/services/outlook/connection/callback`). Microsoft accepts `http` only for `localhost`.
 2. **Certificates & secrets** → **New client secret**: copy its **Value** (shown once). Secrets expire (24 months at most): note the date.
 3. **API permissions** → **Microsoft Graph** → **Delegated**: `openid`, `email`, `offline_access`, `User.Read`, `Mail.ReadWrite`, `Mail.Send`. None needs an admin's consent; a work or school tenant may still require it by policy.
 4. Fill `.env`:
@@ -163,7 +163,7 @@ One Microsoft Entra app registration serves the whole team, for Outlook Mail.
 | `MICROSOFT_CLIENT_ID` | **Application (client) ID** of the overview page |
 | `MICROSOFT_CLIENT_SECRET` | From step 2. Share it privately, never in the repository |
 | `MICROSOFT_TENANT` | `common` by default; see step 1 |
-| `OUTLOOK_NOTIFICATION_URL` | Worker only, optional: where Graph sends the notifications that start the Outlook Mail Actions, `https://<public host>/api/v1/webhooks/outlook_mail`. Graph only calls public HTTPS URLs: locally, a tunnel to the API (`ngrok http 8080`, `cloudflared tunnel --url http://localhost:8080`), not a relay like smee.io, which answers Graph itself and so fails the `validationToken` check; in production, set by `deploy/docker-compose.yml`. Unset, the REActions work and the Actions never start |
+| `OUTLOOK_NOTIFICATION_URL` | Worker only, optional: where Graph sends the notifications that start the Outlook Actions, `https://<public host>/api/v1/webhooks/outlook`. Graph only calls public HTTPS URLs: locally, a tunnel to the API (`ngrok http 8080`, `cloudflared tunnel --url http://localhost:8080`), not a relay like smee.io, which answers Graph itself and so fails the `validationToken` check; in production, set by `deploy/docker-compose.yml`. Unset, the REActions work and the Actions never start |
 
 How it differs from Google:
 

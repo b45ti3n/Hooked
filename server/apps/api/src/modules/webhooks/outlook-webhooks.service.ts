@@ -9,7 +9,7 @@ import {
 } from './push.repository.js';
 
 /** The service whose subscriptions and notifications these are. */
-const SERVICE_ID = 'outlook_mail';
+const SERVICE_ID = 'outlook';
 
 /** Graph sends at most a few hundred notifications at once: more is not Graph. */
 const MAX_NOTIFICATIONS = 1000;
@@ -34,8 +34,8 @@ const bodySchema = z.object({
 });
 
 /**
- * Receives Microsoft Graph's notifications for Outlook Mail
- * (`POST /api/v1/webhooks/outlook_mail`).
+ * Receives Microsoft Graph's notifications for Outlook
+ * (`POST /api/v1/webhooks/outlook`).
  *
  * Graph waits 3 seconds at most, and the notification only names the email: reading it
  * takes a call to Graph with the owner's token. So the API only checks the notification and

@@ -11,7 +11,7 @@ export const githubReceiptSchema = z.object({
     ),
 });
 
-/** Answer of `POST /webhooks/outlook_mail` to a delivery of notifications. */
+/** Answer of `POST /webhooks/outlook` to a delivery of notifications. */
 export const outlookReceiptSchema = z.object({
   accepted: z
     .number()

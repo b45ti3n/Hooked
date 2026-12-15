@@ -112,7 +112,7 @@ sequenceDiagram
 | Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the Hooked bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
 | GitHub | The Hooked GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `release_published`, `workflow_run_completed`, `repo_starred`, `repo_forked`, `deployment_status`, `dependabot_alert`, `code_scanning_alert`, `secret_scanning_alert`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_release`, `dispatch_workflow`, `repository_dispatch`, `create_repo`, `create_gist`, `fork_repo`, `star_repo`, `add_collaborator` | `github/` |
 | Gmail | OAuth 2.0 with Google: `gmail.readonly`, `gmail.send` | | `send_email`, `reply_to_email` | `gmail/gmail.connector.ts` |
-| Outlook Mail | OAuth 2.0 with Microsoft: `Mail.ReadWrite`, `Mail.Send` | `new_email`, `email_flagged` (pushed) | `send_email`, `reply_to_email`, `forward_email`, `create_draft`, `move_email`, `delete_email`, `mark_as_read`, `mark_as_unread`, `flag_email` | `outlook/` |
+| Outlook | OAuth 2.0 with Microsoft: `Mail.ReadWrite`, `Mail.Send` | `new_email`, `email_flagged` (pushed) | `send_email`, `reply_to_email`, `forward_email`, `create_draft`, `move_email`, `delete_email`, `mark_as_read`, `mark_as_unread`, `flag_email` | `outlook/` |
 
 ### Timer
 
@@ -248,9 +248,9 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
   - Reads the original's headers first (`GET /users/me/messages/{id}?format=metadata`). Sends to its `Reply-To`, or its `From`. The subject becomes `Re: <subject>` unless it already starts with `Re:`. `In-Reply-To` and `References` point to the original, and the reply goes into the same `threadId`.
 - Fails with `Gmail refused the access token` (401), `Gmail has no email with id …` (404 on the read), or `Gmail answered <status>`.
 
-### Outlook Mail
+### Outlook
 
-Acts in the workflow owner's mailbox through [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview), with their access token: a work, school or personal Microsoft account ([oauth.md](oauth.md#setting-up-microsoft)). The service id is `outlook_mail`.
+Acts in the workflow owner's mailbox through [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview), with their access token: a work, school or personal Microsoft account ([oauth.md](oauth.md#setting-up-microsoft)). The service id is `outlook`.
 
 The code is in `server/libs/connectors/src/outlook/`:
 
@@ -266,7 +266,7 @@ The code is in `server/libs/connectors/src/outlook/`:
 
 **Ids.** Every request asks Graph for **immutable ids** (`Prefer: IdType="ImmutableId"`): an email keeps its id when it moves between folders, so `{{ trigger.messageId }}` still works after `move_email`, and a sent email keeps its draft's id. An id is checked (`[A-Za-z0-9_=+-]`) and encoded before it goes into a path.
 
-**Actions** (pushed, see [worker.md](worker.md#pushed-actions-outlook-mail)). Both watch the owner's Inbox; there is no mailbox to choose, so they have no required param. Text filters are "contains", case ignored, and an empty filter matches anything.
+**Actions** (pushed, see [worker.md](worker.md#pushed-actions-outlook)). Both watch the owner's Inbox; there is no mailbox to choose, so they have no required param. Text filters are "contains", case ignored, and an empty filter matches anything.
 
 - **`new_email`**: an email arrived in the Inbox.
   - Params: `from` (address or name), `subject`, `keyword` (subject or body), `hasAttachment` (`any`, `yes`, `no`), `importance` (`any`, `low`, `normal`, `high`).
@@ -285,7 +285,7 @@ The code is in `server/libs/connectors/src/outlook/`:
 - **`move_email`** {`messageId`, `folder`: a folder id (`x-options: folders`) or a well-known name such as `archive`, `inbox`, `junkemail`}. [`messageId`]
 - **`delete_email`** {`messageId`}: moves it to Deleted Items, where it can be restored; never a permanent delete. [`messageId`]
 - **`mark_as_read`**, **`mark_as_unread`**, **`flag_email`** {`messageId`}: `PATCH /me/messages/{id}`. [`messageId`]
-- Fails with `Outlook refused the access token` (401), `Outlook refused: reconnect Outlook Mail to allow this action` (403), or `Outlook answered <status>: <Graph's message>`.
+- Fails with `Outlook refused the access token` (401), `Outlook refused: reconnect Outlook to allow this action` (403), or `Outlook answered <status>: <Graph's message>`.
 
 ## Adding a connector
 
@@ -293,7 +293,7 @@ The code is in `server/libs/connectors/src/outlook/`:
 2. Add it to the list built in the `ConnectorRegistry` constructor (`connector.registry.ts`). A connector that needs an app secret is a factory (`createDiscordConnector({ botToken })`); the secret goes in `ConnectorSecrets` and `ConnectorsModule`.
 3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (an SVG and a colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes.
 4. For an OAuth service, set `auth` with its provider and scopes, and call `context.accessToken()` in the handlers. A new provider is added to `@app/oauth` (`OAuthProviders`).
-5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route, the worker's Outlook notification reader). Use `push: { kind: 'owner' }` when the events come from the owner's own account, read with their token: `scope` is then their user id. A service that pushes only after Hooked subscribes per account keeps its subscriptions in `push_subscriptions`, and when its webhook must answer fast, queues its notifications in `push_notifications` for a handler run by the worker's `PushNotificationQueue` (Outlook Mail does both, see [worker.md](worker.md#pushed-actions-outlook-mail)).
+5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route, the worker's Outlook notification reader). Use `push: { kind: 'owner' }` when the events come from the owner's own account, read with their token: `scope` is then their user id. A service that pushes only after Hooked subscribes per account keeps its subscriptions in `push_subscriptions`, and when its webhook must answer fast, queues its notifications in `push_notifications` for a handler run by the worker's `PushNotificationQueue` (Outlook does both, see [worker.md](worker.md#pushed-actions-outlook)).
 6. For a param that refers to something in the user's account (a channel, a folder), give it `x-options` (and `x-options-params` for the params it depends on) in the catalogue, and add the matching provider to the connector's `options`. The web builder then shows a list fed by `GET /services/{serviceId}/options/{optionsId}`: no frontend change, it reads all of this from the catalogue.
 7. Write `<service>/<service>.connector.spec.ts` beside it (or one spec per file, as `discord/` does). Replace `fetch` with a mock (`vi.stubGlobal('fetch', ...)`): tests never call the real service.
 

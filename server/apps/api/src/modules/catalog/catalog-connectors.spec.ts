@@ -334,14 +334,14 @@ describe('catalogue and connectors', () => {
           {
             id: 'trigger',
             type: 'trigger',
-            service: 'outlook_mail',
+            service: 'outlook',
             action: 'new_email',
             params: { from: 'contoso.com', hasAttachment: 'yes' },
           },
           {
             id: 'forward',
             type: 'reaction',
-            service: 'outlook_mail',
+            service: 'outlook',
             reaction: 'forward_email',
             params: {
               messageId: '{{ trigger.messageId }}',
@@ -352,7 +352,7 @@ describe('catalogue and connectors', () => {
           {
             id: 'archive',
             type: 'reaction',
-            service: 'outlook_mail',
+            service: 'outlook',
             reaction: 'move_email',
             params: { messageId: '{{ trigger.messageId }}', folder: 'archive' },
           },

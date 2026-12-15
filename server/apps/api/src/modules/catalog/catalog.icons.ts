@@ -63,7 +63,7 @@ export const GMAIL_ICON = logoIcon(
 );
 
 /** An envelope, white on Outlook's blue. */
-export const OUTLOOK_MAIL_ICON = lineIcon(
+export const OUTLOOK_ICON = lineIcon(
   '#0078d4',
   '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
 );

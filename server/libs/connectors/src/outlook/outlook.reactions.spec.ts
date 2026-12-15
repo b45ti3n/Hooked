@@ -191,7 +191,7 @@ describe('outlookReactions', () => {
       Response.json({ error: { code: 'ErrorAccessDenied' } }, { status: 403 }),
     );
     await expect(r.flag_email({ messageId: 'AAk' }, context)).rejects.toThrow(
-      'reconnect Outlook Mail',
+      'reconnect Outlook',
     );
   });
 });

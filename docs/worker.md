@@ -15,7 +15,7 @@ Where the worker fits among the other components is in [architecture.md](archite
 
 A round still going when the next one is due makes that one skip, so rounds never pile up.
 
-Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). GitHub's events don't go through the worker: GitHub calls the API, which queues their runs the same way ([below](#pushed-actions-github)). Microsoft Graph calls the API for Outlook Mail, which only queues the notifications: the worker reads the emails and queues the runs ([below](#pushed-actions-outlook-mail)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
+Besides the clocks, one worker holds the **Discord Gateway** connection: Discord pushes the events of the Discord Actions as they happen, and they become runs at once, without polling ([below](#pushed-actions-discord)). GitHub's events don't go through the worker: GitHub calls the API, which queues their runs the same way ([below](#pushed-actions-github)). Microsoft Graph calls the API for Outlook, which only queues the notifications: the worker reads the emails and queues the runs ([below](#pushed-actions-outlook)). Its slash commands are declared every minute, from the database (`discord/discord-commands.sync.ts`).
 
 ```mermaid
 flowchart LR
@@ -128,7 +128,7 @@ flowchart LR
   worker[Worker] -- claim --> runs
 ```
 
-## Pushed Actions (Outlook Mail)
+## Pushed Actions (Outlook)
 
 Microsoft Graph calls a URL when an email of a watched Inbox is created or updated (a [change notification](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks)): nothing asks Outlook what's new. A notification only names the email, and Graph wants an answer within 3 seconds, so the work is split between the API and the worker:
 
@@ -141,7 +141,7 @@ sequenceDiagram
   participant D as EventDispatcher
 
   Note over W,Graph: every minute, OutlookSubscriptions:<br/>subscribe, renew (3 days, renewed a day before), end
-  Graph->>API: POST /webhooks/outlook_mail {subscriptionId, clientState, changeType, id}
+  Graph->>API: POST /webhooks/outlook {subscriptionId, clientState, changeType, id}
   API->>DB: subscription by id, clientState checked
   API->>DB: push_notifications row
   API-->>Graph: 202
@@ -152,9 +152,9 @@ sequenceDiagram
   W->>DB: delete the notifications
 ```
 
-1. **Subscribing** (`OutlookSubscriptions.reconcile`, every minute, by the worker holding a transaction-level advisory lock). An Outlook Mail connection that is `active`, and whose owner has an enabled workflow started by Outlook Mail, gets one Graph subscription on its Inbox (`created,updated`), for 3 days, with a random `clientState`: a `push_subscriptions` row (`service_id = outlook_mail`), Graph's id in `external_id` and the secret's SHA-256 in `secret_hash`. It is renewed when it ends within a day (or at once when Graph sends `reauthorizationRequired`), subscribed again when Graph no longer has it, and ended when no workflow needs it any more. A newly enabled workflow is watched within a minute. Without `OUTLOOK_NOTIFICATION_URL`, nothing is subscribed.
-2. **Receiving** (the API, `POST /api/v1/webhooks/outlook_mail`, [api.md](api.md#10-infrastructure)). Graph first checks the URL with `?validationToken=`, answered as plain text. A notification naming a stored subscription must carry its `clientState`, or the whole delivery is refused (`401`). One naming an unknown subscription (its connection was deleted) is ignored with `202`, so Graph doesn't retry it. Change notifications become `push_notifications` rows (`payload`: `changeType`, `messageId`); lifecycle ones renew (`reauthorizationRequired`) or forget (`subscriptionRemoved`) the subscription, or are logged (`missed`).
-3. **Reading** (`OutlookNotifications.drain`, every 2 seconds, through the generic `PushNotificationQueue`, `push/push-notification-queue.ts`). Up to 50 `outlook_mail` notifications, taken `FOR UPDATE SKIP LOCKED`; those of one email are grouped and read once (`GET /me/messages/{id}` with immutable ids). The email becomes `PushEvent`s ([connectors.md](connectors.md#outlook-mail)) with `scope` set to the owner's user id, and `EventDispatcher.dispatch` queues the runs of the owner's matching workflows only (`push.kind = 'owner'`). The rows are then deleted. An email deleted since, or an owner who must reconnect, drops the notification. Another failure retries it after 30 s, 1, 2, then 4 minutes, and gives up after 5 tries. Rows older than a day are dropped.
+1. **Subscribing** (`OutlookSubscriptions.reconcile`, every minute, by the worker holding a transaction-level advisory lock). An Outlook connection that is `active`, and whose owner has an enabled workflow started by Outlook, gets one Graph subscription on its Inbox (`created,updated`), for 3 days, with a random `clientState`: a `push_subscriptions` row (`service_id = outlook`), Graph's id in `external_id` and the secret's SHA-256 in `secret_hash`. It is renewed when it ends within a day (or at once when Graph sends `reauthorizationRequired`), subscribed again when Graph no longer has it, and ended when no workflow needs it any more. A newly enabled workflow is watched within a minute. Without `OUTLOOK_NOTIFICATION_URL`, nothing is subscribed.
+2. **Receiving** (the API, `POST /api/v1/webhooks/outlook`, [api.md](api.md#10-infrastructure)). Graph first checks the URL with `?validationToken=`, answered as plain text. A notification naming a stored subscription must carry its `clientState`, or the whole delivery is refused (`401`). One naming an unknown subscription (its connection was deleted) is ignored with `202`, so Graph doesn't retry it. Change notifications become `push_notifications` rows (`payload`: `changeType`, `messageId`); lifecycle ones renew (`reauthorizationRequired`) or forget (`subscriptionRemoved`) the subscription, or are logged (`missed`).
+3. **Reading** (`OutlookNotifications.drain`, every 2 seconds, through the generic `PushNotificationQueue`, `push/push-notification-queue.ts`). Up to 50 `outlook` notifications, taken `FOR UPDATE SKIP LOCKED`; those of one email are grouped and read once (`GET /me/messages/{id}` with immutable ids). The email becomes `PushEvent`s ([connectors.md](connectors.md#outlook)) with `scope` set to the owner's user id, and `EventDispatcher.dispatch` queues the runs of the owner's matching workflows only (`push.kind = 'owner'`). The rows are then deleted. An email deleted since, or an owner who must reconnect, drops the notification. Another failure retries it after 30 s, 1, 2, then 4 minutes, and gives up after 5 tries. Rows older than a day are dropped.
 
 A worker that stops between dispatching and deleting reads the same notifications again; `hook_events` drops the duplicates. Graph retries a delivery the API didn't answer for up to 4 hours, so a short API outage loses nothing; a longer one, or notifications Graph drops, are lost.
 
@@ -191,7 +191,7 @@ Once an hour, the worker deletes:
 | `DISCORD_BOT_TOKEN` | (required) | The Hooked bot: the Gateway connection and the Discord REActions act as it |
 | `DISCORD_GATEWAY_ENABLED` | `true` | Whether this worker may hold the Gateway connection. The e2e tests set `false`: they call `DiscordGateway.handle` with fake dispatches |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT` | (required; tenant `common`) | Refreshes Microsoft access tokens. The same values as the API's ([oauth.md](oauth.md#setting-up-microsoft)) |
-| `OUTLOOK_NOTIFICATION_URL` | (unset) | Where Graph sends the Outlook notifications: the API's `/api/v1/webhooks/outlook_mail` at a public HTTPS address. Unset (local development without a tunnel): no mailbox is subscribed, and the Outlook Mail Actions never start |
+| `OUTLOOK_NOTIFICATION_URL` | (unset) | Where Graph sends the Outlook notifications: the API's `/api/v1/webhooks/outlook` at a public HTTPS address. Unset (local development without a tunnel): no mailbox is subscribed, and the Outlook Actions never start |
 
 ## Tests
 

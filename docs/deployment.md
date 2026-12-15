@@ -92,7 +92,7 @@ DISCORD_CLIENT_SECRET=
 DISCORD_BOT_TOKEN=
 MICROSOFT_CLIENT_ID=
 MICROSOFT_CLIENT_SECRET=
-# MICROSOFT_TENANT=common   # who may connect Outlook Mail (see oauth.md)
+# MICROSOFT_TENANT=common   # who may connect Outlook (see oauth.md)
 
 # Required in production. Port 587: Azure blocks outbound port 25.
 # URL-encode the user and password (@ is %40).
@@ -103,9 +103,9 @@ SMTP_URL=smtp://<user>:<password>@<smtp-host>:587
 At the OAuth providers (see [oauth.md](oauth.md)), add the production redirect URIs:
 - Google: `https://<DOMAIN>/api/v1/services/gmail/connection/callback` and, for "Sign in with Google", `https://<DOMAIN>/api/v1/auth/oidc/google/callback`
 - Discord: `https://<DOMAIN>/api/v1/services/discord/connection/callback`
-- Microsoft: `https://<DOMAIN>/api/v1/services/outlook_mail/connection/callback`
+- Microsoft: `https://<DOMAIN>/api/v1/services/outlook/connection/callback`
 
-Microsoft Graph sends the Outlook Mail notifications to `https://<DOMAIN>/api/v1/webhooks/outlook_mail`: `deploy/docker-compose.yml` gives the worker that URL (`OUTLOOK_NOTIFICATION_URL`), and Caddy must let Graph reach it like any API route.
+Microsoft Graph sends the Outlook notifications to `https://<DOMAIN>/api/v1/webhooks/outlook`: `deploy/docker-compose.yml` gives the worker that URL (`OUTLOOK_NOTIFICATION_URL`), and Caddy must let Graph reach it like any API route.
 
 ## 3. GitHub
 

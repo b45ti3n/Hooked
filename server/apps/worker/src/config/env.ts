@@ -16,7 +16,7 @@ const envSchema = z.object({
   DISCORD_GATEWAY_ENABLED: z.stringbool().default(true),
   /**
    * Where Microsoft Graph sends the Outlook change notifications: the API's
-   * `/api/v1/webhooks/outlook_mail`, at a public HTTPS address (Graph refuses anything else).
+   * `/api/v1/webhooks/outlook`, at a public HTTPS address (Graph refuses anything else).
    * Unset: the worker subscribes to no mailbox, and the Outlook Actions never start.
    */
   OUTLOOK_NOTIFICATION_URL: z.preprocess(

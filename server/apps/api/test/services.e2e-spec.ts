@@ -85,7 +85,7 @@ describe('Services (e2e)', () => {
         { id: 'discord', subscribed: false, connection: null },
         { id: 'github', subscribed: false, connection: null },
         { id: 'gmail', subscribed: false, connection: null },
-        { id: 'outlook_mail', subscribed: false, connection: null },
+        { id: 'outlook', subscribed: false, connection: null },
       ]);
     });
 

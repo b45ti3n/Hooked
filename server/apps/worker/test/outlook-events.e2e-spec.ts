@@ -9,8 +9,7 @@ import {
 } from './test-worker.js';
 
 const GRAPH = 'https://graph.microsoft.com/v1.0';
-const NOTIFICATION_URL =
-  'https://hooked.example.com/api/v1/webhooks/outlook_mail';
+const NOTIFICATION_URL = 'https://hooked.example.com/api/v1/webhooks/outlook';
 
 function outlookWorkflow(
   action: string,
@@ -21,14 +20,14 @@ function outlookWorkflow(
       {
         id: 'trigger',
         type: 'trigger',
-        service: 'outlook_mail',
+        service: 'outlook',
         action,
         params,
       },
       {
         id: 'read',
         type: 'reaction',
-        service: 'outlook_mail',
+        service: 'outlook',
         reaction: 'mark_as_read',
         params: { messageId: '{{ trigger.messageId }}' },
       },
@@ -128,7 +127,7 @@ describe('Outlook events (e2e)', () => {
     const { rows } = await w.db.query<{ id: string; user_id: string }>(
       `SELECT c.id, c.user_id FROM connections c
        JOIN workflows wf ON wf.user_id = c.user_id
-       WHERE wf.id = $1 AND c.service_id = 'outlook_mail'`,
+       WHERE wf.id = $1 AND c.service_id = 'outlook'`,
       [workflowId],
     );
     return { connectionId: rows[0].id, userId: rows[0].user_id };
@@ -143,7 +142,7 @@ describe('Outlook events (e2e)', () => {
     const { connectionId, userId } = await connectionOf(workflowId);
     await w.db.query(
       `INSERT INTO push_notifications (service_id, connection_id, user_id, payload)
-       VALUES ('outlook_mail', $1, $2, $3)`,
+       VALUES ('outlook', $1, $2, $3)`,
       [connectionId, userId, JSON.stringify({ changeType, messageId })],
     );
   }
@@ -154,7 +153,7 @@ describe('Outlook events (e2e)', () => {
     { enabled = true }: { enabled?: boolean } = {},
   ) {
     const id = await w.workflow(outlookWorkflow(action, params), { enabled });
-    await w.connect(id, 'outlook_mail', `token-${id}`);
+    await w.connect(id, 'outlook', `token-${id}`);
     return id;
   }
 
@@ -276,7 +275,7 @@ describe('Outlook events (e2e)', () => {
 
       mailbox.set('AAk4', email('AAk4'));
       await w.db.query(
-        `UPDATE connections SET status = 'needs_reauth' WHERE service_id = 'outlook_mail'`,
+        `UPDATE connections SET status = 'needs_reauth' WHERE service_id = 'outlook'`,
       );
       await notify(workflowId, 'AAk4');
       await expect(w.outlookNotifications.drain()).resolves.toMatchObject({
@@ -322,7 +321,7 @@ describe('Outlook events (e2e)', () => {
           secret_hash: string;
         }>(
           `SELECT external_id, secret_hash FROM push_subscriptions
-           WHERE service_id = 'outlook_mail'`,
+           WHERE service_id = 'outlook'`,
         )
       ).rows;
 
@@ -348,7 +347,7 @@ describe('Outlook events (e2e)', () => {
         ],
         edges: [],
       });
-      await w.connect(timer, 'outlook_mail', 'token-timer');
+      await w.connect(timer, 'outlook', 'token-timer');
 
       await expect(w.outlookSubscriptions.reconcile()).resolves.toEqual({
         created: 1,
@@ -415,7 +414,7 @@ describe('Outlook events (e2e)', () => {
     it('skips an owner who must reconnect', async () => {
       const workflowId = await connectedWorkflow('new_email');
       await w.db.query(
-        `UPDATE connections SET status = 'needs_reauth' WHERE service_id = 'outlook_mail'`,
+        `UPDATE connections SET status = 'needs_reauth' WHERE service_id = 'outlook'`,
       );
       await expect(w.outlookSubscriptions.reconcile()).resolves.toEqual({
         created: 0,

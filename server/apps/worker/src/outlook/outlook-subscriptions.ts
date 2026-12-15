@@ -21,7 +21,7 @@ import { ConfigService } from '@nestjs/config';
 import { and, eq, exists, sql } from 'drizzle-orm';
 import type { WorkerEnv } from '../config/env.js';
 
-export const OUTLOOK_SERVICE_ID = 'outlook_mail';
+export const OUTLOOK_SERVICE_ID = 'outlook';
 /** Held by the worker reconciling, so two workers never subscribe the same mailbox. */
 export const OUTLOOK_SUBSCRIPTIONS_LOCK_KEY = 7_462_181_904;
 /** A subscription ending sooner than this is renewed. */
@@ -36,9 +36,9 @@ export interface ReconcileResult {
 }
 
 /**
- * Keeps one Graph subscription (a `push_subscriptions` row of `outlook_mail`, on the Inbox)
- * per Outlook Mail connection that needs one: active, and whose
- * owner has an enabled workflow started by Outlook Mail. Run every minute; a quiet minute is
+ * Keeps one Graph subscription (a `push_subscriptions` row of `outlook`, on the Inbox)
+ * per Outlook connection that needs one: active, and whose
+ * owner has an enabled workflow started by Outlook. Run every minute; a quiet minute is
  * one query and no call to Graph.
  *
  * - Wanted with no subscription: subscribe, with a new `clientState` secret.
@@ -94,7 +94,7 @@ export class OutlookSubscriptions {
       if (wanted.size > 0 && !this.notificationUrl) {
         if (!this.warnedNoUrl) {
           this.logger.warn(
-            'OUTLOOK_NOTIFICATION_URL is not set: Outlook Mail triggers will not start',
+            'OUTLOOK_NOTIFICATION_URL is not set: Outlook triggers will not start',
           );
           this.warnedNoUrl = true;
         }

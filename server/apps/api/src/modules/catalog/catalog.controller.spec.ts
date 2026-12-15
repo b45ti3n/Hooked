@@ -24,7 +24,7 @@ describe('CatalogController', () => {
         'discord',
         'github',
         'gmail',
-        'outlook_mail',
+        'outlook',
       ]);
       expect(catalog.conditionOperators).toHaveLength(9);
     });

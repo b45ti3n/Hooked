@@ -46,17 +46,17 @@ describe('worker validateEnv', () => {
       validateEnv({
         ...REQUIRED,
         OUTLOOK_NOTIFICATION_URL:
-          'https://hooked.example.com/api/v1/webhooks/outlook_mail',
+          'https://hooked.example.com/api/v1/webhooks/outlook',
       }),
     ).toMatchObject({
       OUTLOOK_NOTIFICATION_URL:
-        'https://hooked.example.com/api/v1/webhooks/outlook_mail',
+        'https://hooked.example.com/api/v1/webhooks/outlook',
     });
     expect(() =>
       validateEnv({
         ...REQUIRED,
         OUTLOOK_NOTIFICATION_URL:
-          'http://localhost:8080/api/v1/webhooks/outlook_mail',
+          'http://localhost:8080/api/v1/webhooks/outlook',
       }),
     ).toThrow(/OUTLOOK_NOTIFICATION_URL/);
     expect(

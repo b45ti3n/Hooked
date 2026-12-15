@@ -105,7 +105,7 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:?set MICROSOFT_CLIENT_ID in .env}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:?set MICROSOFT_CLIENT_SECRET in .env}
       MICROSOFT_TENANT: ${MICROSOFT_TENANT:-common}
-      OUTLOOK_NOTIFICATION_URL: https://${DOMAIN}/api/v1/webhooks/outlook_mail
+      OUTLOOK_NOTIFICATION_URL: https://${DOMAIN}/api/v1/webhooks/outlook
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -170,7 +170,7 @@ The email is counted trimmed and in lower case, as it is stored. Past a limit, t
 | GET | `/runs/{runId}` | Bearer | ✓ | One run with the result of each node |
 | **Infrastructure** | | | | |
 | POST | `/webhooks/github` | Signature | | GitHub's webhooks |
-| POST | `/webhooks/outlook_mail` | `clientState` | | Microsoft Graph's notifications for Outlook Mail |
+| POST | `/webhooks/outlook` | `clientState` | | Microsoft Graph's notifications for Outlook |
 | GET | `/api/health/live` | Public | | The process is up (SYS-HEALTH) |
 | GET | `/api/health/ready` | Public | | The server can serve requests (SYS-HEALTH) |
 
@@ -970,9 +970,9 @@ The Hooked GitHub App sends the webhooks of every repository it is installed on 
 
 Discord doesn't use this route: it pushes its events over its Gateway, a websocket the worker opens ([worker.md](worker.md#pushed-actions-discord)).
 
-### `POST /webhooks/outlook_mail` — called by Microsoft Graph
+### `POST /webhooks/outlook` — called by Microsoft Graph
 
-Graph's [change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks) for Outlook Mail: an email of a watched Inbox was created or updated. Public; each notification is authenticated by the `clientState` secret of its subscription, which only Graph and Hooked know ([worker.md](worker.md#pushed-actions-outlook-mail)).
+Graph's [change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks) for Outlook: an email of a watched Inbox was created or updated. Public; each notification is authenticated by the `clientState` secret of its subscription, which only Graph and Hooked know ([worker.md](worker.md#pushed-actions-outlook)).
 
 - With `?validationToken=…` (Graph checking the URL when a subscription is created): `200`, the token as `text/plain`, with `X-Content-Type-Options: nosniff`. `400 bad_request` over 2,048 characters.
 - Otherwise, a body `{ "value": [ … ] }` of change notifications (`subscriptionId`, `clientState`, `changeType`, `resource`, `resourceData.id`) or lifecycle notifications (`lifecycleEvent`). Each change of a known subscription is queued in `push_notifications` for the worker; nothing calls Graph during the request, which Graph wants answered within 3 seconds.
