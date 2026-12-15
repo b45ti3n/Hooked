@@ -14,6 +14,8 @@ const REQUIRED = {
   GITHUB_CLIENT_ID: 'github-id',
   GITHUB_CLIENT_SECRET: 'github-secret',
   GITHUB_APP_SLUG: 'area-app',
+  MICROSOFT_CLIENT_ID: 'microsoft-id',
+  MICROSOFT_CLIENT_SECRET: 'microsoft-secret',
 };
 
 describe('worker validateEnv', () => {
@@ -33,7 +35,39 @@ describe('worker validateEnv', () => {
       GITHUB_CLIENT_ID: 'github-id',
       GITHUB_CLIENT_SECRET: 'github-secret',
       GITHUB_APP_SLUG: 'area-app',
+      MICROSOFT_CLIENT_ID: 'microsoft-id',
+      MICROSOFT_CLIENT_SECRET: 'microsoft-secret',
+      MICROSOFT_TENANT: 'common',
     });
+  });
+
+  it('reads where Microsoft Graph sends the Outlook notifications, only over HTTPS', () => {
+    expect(
+      validateEnv({
+        ...REQUIRED,
+        OUTLOOK_NOTIFICATION_URL:
+          'https://hooked.example.com/api/v1/webhooks/outlook',
+      }),
+    ).toMatchObject({
+      OUTLOOK_NOTIFICATION_URL:
+        'https://hooked.example.com/api/v1/webhooks/outlook',
+    });
+    expect(() =>
+      validateEnv({
+        ...REQUIRED,
+        OUTLOOK_NOTIFICATION_URL:
+          'http://localhost:8080/api/v1/webhooks/outlook',
+      }),
+    ).toThrow(/OUTLOOK_NOTIFICATION_URL/);
+    expect(
+      validateEnv({ ...REQUIRED, OUTLOOK_NOTIFICATION_URL: '' }),
+    ).toMatchObject({ OUTLOOK_NOTIFICATION_URL: undefined });
+  });
+
+  it('refuses a Microsoft tenant that is not a name', () => {
+    expect(() =>
+      validateEnv({ ...REQUIRED, MICROSOFT_TENANT: '../common' }),
+    ).toThrow(/MICROSOFT_TENANT/);
   });
 
   it('reads the port and the concurrency from the environment', () => {

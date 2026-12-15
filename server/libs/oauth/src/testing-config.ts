@@ -14,6 +14,9 @@ export function testOAuthConfig(): ConfigService<OAuthEnv, true> {
     GITHUB_CLIENT_ID: 'github-client-id',
     GITHUB_CLIENT_SECRET: 'github-client-secret',
     GITHUB_APP_SLUG: 'area-test',
+    MICROSOFT_CLIENT_ID: 'microsoft-client-id',
+    MICROSOFT_CLIENT_SECRET: 'microsoft-client-secret',
+    MICROSOFT_TENANT: 'common',
   };
   return {
     get: (key: keyof OAuthEnv) => values[key],

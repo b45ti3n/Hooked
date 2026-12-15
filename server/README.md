@@ -37,9 +37,11 @@ The server reads the repository's root `.env`, which Docker Compose and the web 
 
 | Command | What it does |
 |---|---|
+| `pnpm dev` | Start the API and the worker together, with hot reload |
 | `pnpm dev:api` | Start the API with hot reload |
 | `pnpm dev:worker` | Start the worker with hot reload |
 | `pnpm build` | Build both apps into `dist/` |
+| `pnpm start` | Run both built apps together |
 | `pnpm start:api` · `pnpm start:worker` | Run a built app |
 | `pnpm lint` | Lint with oxlint (type-aware) |
 | `pnpm typecheck` | Type-check with `tsc` |
@@ -48,6 +50,7 @@ The server reads the repository's root `.env`, which Docker Compose and the web 
 | `pnpm test:cov` | Unit tests with coverage |
 | `pnpm test:e2e` | End-to-end tests against the database in `TEST_DATABASE_URL` |
 | `pnpm db:migrate` | Apply the migrations |
+| `pnpm icons:generate` | Regenerate the services' brand logos (`catalog.logos.ts`) from selfh.st/icons |
 | `pnpm db:generate` | Write a migration after a change in `libs/database/src/schema/` |
 | `pnpm openapi:generate` | Rewrite `openapi.json` from the code |
 

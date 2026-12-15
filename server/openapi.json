@@ -1688,19 +1688,94 @@
         ]
       }
     },
-    "/api/v1/webhooks/{serviceId}": {
+    "/api/v1/webhooks/outlook": {
       "post": {
-        "description": "Signed by the service, not authenticated by a token. The events become runs, which the worker executes. A delivery received again starts nothing.",
-        "operationId": "WebhooksController_receive",
+        "description": "Graph checks the URL with `?validationToken=`, answered with the token as plain text. Then it sends change and lifecycle notifications of the users' Inbox subscriptions, authenticated by each subscription's `clientState`. They are queued for the worker, which reads the emails and starts the runs.",
+        "operationId": "WebhooksController_receiveOutlook",
         "parameters": [
           {
-            "name": "serviceId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
+            "name": "validationToken",
+            "required": false,
+            "in": "query",
+            "description": "Sent by Graph to check the URL when a subscription is created",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The validation token, as plain text",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
+          "202": {
+            "description": "Notifications received",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "How many email notifications were queued for the worker, which reads the emails and starts the runs"
+                    }
+                  },
+                  "required": [
+                    "accepted"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`bad_request`: the body is not a Graph notification, or the validation token is too long",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_signature`: a clientState does not match its subscription",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`payload_too_large`: more than 25 MB",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Called by Microsoft Graph for Outlook",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/api/v1/webhooks/github": {
+      "post": {
+        "description": "The webhooks of every repository the Hooked GitHub App is installed on. Signed with the webhook secret, not authenticated by a token. The events become runs, which the worker executes. A delivery received again starts nothing.",
+        "operationId": "WebhooksController_receiveGitHub",
+        "parameters": [
           {
             "name": "X-GitHub-Event",
             "in": "header",
@@ -1770,16 +1845,6 @@
               }
             }
           },
-          "404": {
-            "description": "`not_found`: the service sends no webhooks",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
           "413": {
             "description": "`payload_too_large`: more than 25 MB",
             "content": {
@@ -1791,7 +1856,7 @@
             }
           }
         },
-        "summary": "Called by a service that pushes its events (GitHub)",
+        "summary": "Called by GitHub",
         "tags": [
           "webhooks"
         ]

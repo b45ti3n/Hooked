@@ -30,13 +30,16 @@ type OwnerContext = { accessToken(): Promise<string>; signal: AbortSignal };
 
 type Connector = {
   serviceId: string;                          // the service's id in the catalogue: 'discord'
-  auth?: { provider: 'google' | 'discord' | 'github'; scopes: string[] }; // only for services connected with OAuth
+  auth?: { provider: 'google' | 'discord' | 'github' | 'microsoft'; scopes: string[] }; // only for services connected with OAuth
   actions?: Record<string, ActionPoller>;     // one poller per polled Action id: { schedule: ... }
   listeners?: Record<string, ActionListener>; // one listener per pushed Action id: { new_message: ... }
-  push?: {                                    // present exactly when `listeners` is
-    scopeParam: string;                       // the trigger param an event's `scope` must equal, case ignored: 'guildId'
-    canWatch(scope: string, context: OwnerContext, access?: string): Promise<boolean>;
-  };
+  push?:                                      // present exactly when `listeners` is
+    | {
+        kind: 'param';                        // a shared scope a trigger names (a server, a repository)
+        scopeParam: string;                   // the trigger param an event's `scope` must equal, case ignored: 'guildId'
+        canWatch(scope: string, context: OwnerContext, access?: string): Promise<boolean>;
+      }
+    | { kind: 'owner' };                      // the owner's own account (a mailbox): `scope` is the owner's user id
   options?: Record<string, (query: Record<string, string>, context: OwnerContext) => Promise<{ value: string; label: string }[]>>;
   reactions: Record<string, ReactionHandler>; // one handler per REAction id: { send_message: ... }
 };
@@ -58,13 +61,14 @@ type Connector = {
 | Poller failure | The poller throws. Nothing is recorded, and the worker polls again on its next round |
 | Event age | Keys are kept 7 days (see [worker.md](worker.md#cleanup)): a poller never returns an event older than that, or it would start a second run. Moving its `cursor` forward is enough |
 | `listeners` | One listener per Action the service **pushes** (catalogue `detection: 'webhook'`): nothing is polled. Something outside the connector (the worker's Discord Gateway connection, the API's webhook route for GitHub) receives the service's events and turns them into `PushEvent`s. `key` is unique for the occurrence and stays the same when the service delivers it again; `scope` routes it, in lower case |
-| Listener input | The trigger's `params` and an event of one of its `events` types, whose `scope` equals `params[push.scopeParam]`, case ignored |
+| Listener input | The trigger's `params` and an event of one of its `events` types in the workflow's scope: for `push.kind = 'param'`, `scope` equals `params[push.scopeParam]`, case ignored; for `push.kind = 'owner'`, `scope` is the id of the workflow's owner |
 | Listener output | The trigger event, `key` and `payload` as for a poller, or `null` when the event doesn't pass the trigger's filters |
-| `push.canWatch` | Whether the workflow's owner may watch a scope, asked with their connection, with the `access` the listener asks for (`undefined` for the service's default). Without it, naming someone else's scope (a Discord server id, a GitHub repository) in a trigger would read its events. The dispatcher keeps the answer 5 minutes |
+| `push.kind` | `param`: the events belong to a scope anyone could name in a trigger (a Discord server, a GitHub repository), so they are routed by `push.scopeParam` and checked with `push.canWatch`. `owner`: the events come from the owner's own account, read with their own token (an Outlook mailbox); whoever reads them sets `scope` to the owner's user id, and nothing needs checking. Its Actions need no scope param |
+| `push.canWatch` | (`param` only) Whether the workflow's owner may watch a scope, asked with their connection, with the `access` the listener asks for (`undefined` for the service's default). Without it, naming someone else's scope (a Discord server id, a GitHub repository) in a trigger would read its events. The dispatcher keeps the answer 5 minutes |
 | `options` | The choices of the catalogue's `x-options` params, read with the owner's connection: `GET /services/{serviceId}/options/{optionsId}` ([api.md, section 7](api.md#get-servicesserviceidoptionsoptionsid)). `query` holds the params named by `x-options-params`. Throws `OptionsQueryError` for a bad query (`422`), `PermissionDeniedError` when the owner lacks a permission (`403`) |
 | App secrets | Secrets of Hooked itself, not of a user (the Discord bot token), come from the environment through `ConnectorsModule` (`CONNECTOR_SECRETS`) when the registry is built. A connector never reads `process.env` |
 
-The catalogue and the connectors must agree: every Action and REAction of the catalogue has its code, and every poller, listener and handler has its catalogue entry; polled Actions have pollers and pushed ones listeners; every `x-options` has its options provider; a service has `auth` exactly when the catalogue says `oauth2`, with the same provider. `catalog-connectors.spec.ts` (in `server/apps/api/src/modules/catalog/`) fails when they don't.
+The catalogue and the connectors must agree: every Action and REAction of the catalogue has its code, and every poller, listener and handler has its catalogue entry; polled Actions have pollers and pushed ones listeners; every pushed Action of a `param` source requires its scope param; every `x-options` has its options provider; a service has `auth` exactly when the catalogue says `oauth2`, with the same provider. `catalog-connectors.spec.ts` (in `server/apps/api/src/modules/catalog/`) fails when they don't.
 
 ## Lifecycle
 
@@ -108,6 +112,7 @@ sequenceDiagram
 | Discord | OAuth 2.0 with Discord: `identify`, `guilds`, and the Hooked bot added to a server | `new_message`, `message_edited`, `message_deleted`, `reaction_added`, `reaction_removed`, `member_joined`, `member_left`, `slash_command`, `button_clicked`, `voice_joined`, `voice_left` (pushed) | `send_message`, `send_dm`, `edit_message`, `delete_message`, `pin_message`, `add_reaction`, `kick_member`, `ban_member`, `timeout_member` | `discord/` |
 | GitHub | The Hooked GitHub App: a user access token, and the App installed on the repositories | `push`, `ref_created`, `ref_deleted`, `pull_request_opened`, `pull_request_closed`, `pull_request_merged`, `pull_request_updated`, `pull_request_labeled`, `review_requested`, `review_submitted`, `issue_opened`, `issue_closed`, `issue_reopened`, `issue_assigned`, `issue_labeled`, `new_comment`, `release_published`, `workflow_run_completed`, `repo_starred`, `repo_forked`, `deployment_status`, `dependabot_alert`, `code_scanning_alert`, `secret_scanning_alert`, `discussion_created` (pushed) | `create_issue`, `comment`, `close_issue`, `reopen_issue`, `add_labels`, `remove_label`, `assign`, `create_pull_request`, `merge_pull_request`, `request_review`, `create_branch`, `create_or_update_file`, `create_release`, `dispatch_workflow`, `repository_dispatch`, `create_repo`, `create_gist`, `fork_repo`, `star_repo`, `add_collaborator` | `github/` |
 | Gmail | OAuth 2.0 with Google: `gmail.readonly`, `gmail.send` | | `send_email`, `reply_to_email` | `gmail/gmail.connector.ts` |
+| Outlook | OAuth 2.0 with Microsoft: `Mail.ReadWrite`, `Mail.Send` | `new_email`, `email_flagged` (pushed) | `send_email`, `reply_to_email`, `forward_email`, `create_draft`, `move_email`, `delete_email`, `mark_as_read`, `mark_as_unread`, `flag_email` | `outlook/` |
 
 ### Timer
 
@@ -243,13 +248,52 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
   - Reads the original's headers first (`GET /users/me/messages/{id}?format=metadata`). Sends to its `Reply-To`, or its `From`. The subject becomes `Re: <subject>` unless it already starts with `Re:`. `In-Reply-To` and `References` point to the original, and the reply goes into the same `threadId`.
 - Fails with `Gmail refused the access token` (401), `Gmail has no email with id …` (404 on the read), or `Gmail answered <status>`.
 
+### Outlook
+
+Acts in the workflow owner's mailbox through [Microsoft Graph](https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview), with their access token: a work, school or personal Microsoft account ([oauth.md](oauth.md#setting-up-microsoft)). The service id is `outlook`.
+
+The code is in `server/libs/connectors/src/outlook/`:
+
+| File | What |
+|---|---|
+| `outlook.connector.ts` | Assembles the connector: `auth`, `listeners`, `push: { kind: 'owner' }`, `options`, `reactions` |
+| `outlook.api.ts` | `graphFetch` (the owner's token, `Prefer` header, Graph errors turned into messages), `toGraphId` |
+| `outlook.events.ts` | `fetchMessage`, and `toOutlookPushEvents`: an email Graph notified about → `PushEvent`s |
+| `outlook.subscriptions.ts` | Create, renew and delete a Graph subscription on the owner's Inbox |
+| `outlook.actions.ts` | The listeners |
+| `outlook.reactions.ts` | The REActions |
+| `outlook.options.ts` | `folders`: the mailbox's top-level folders, by name |
+
+**Ids.** Every request asks Graph for **immutable ids** (`Prefer: IdType="ImmutableId"`): an email keeps its id when it moves between folders, so `{{ trigger.messageId }}` still works after `move_email`, and a sent email keeps its draft's id. An id is checked (`[A-Za-z0-9_=+-]`) and encoded before it goes into a path.
+
+**Actions** (pushed, see [worker.md](worker.md#pushed-actions-outlook)). Both watch the owner's Inbox; there is no mailbox to choose, so they have no required param. Text filters are "contains", case ignored, and an empty filter matches anything.
+
+- **`new_email`**: an email arrived in the Inbox.
+  - Params: `from` (address or name), `subject`, `keyword` (subject or body), `hasAttachment` (`any`, `yes`, `no`), `importance` (`any`, `low`, `normal`, `high`).
+  - Outputs: `messageId`, `conversationId`, `subject`, `from`, `fromName`, `to`, `cc` (addresses separated by commas), `preview`, `body` (plain text, at most 20,000 characters), `receivedAt`, `importance`, `hasAttachments`, `isRead`, `categories`, `webLink`.
+  - Key: `received:<id>`. Drafts don't start it, nor emails received more than 7 days ago (moved back into the Inbox), nor emails Hooked sent with `send_email` (they carry an `X-Hooked` header): a workflow that emails its own address doesn't start itself.
+- **`email_flagged`**: an email of the Inbox is flagged for follow-up.
+  - Params: `from`, `subject`. Outputs: the same, and `flagDueAt` (ISO, empty without a due date).
+  - Key: `flagged:<id>`: once per email, however often a flagged email changes afterwards.
+
+**REActions**:
+
+- **`send_email`** {`to`, `cc`, `bcc` (addresses separated by commas, each `ada@example.com` or `Ada <ada@example.com>`), `subject`, `body` (plain text), `importance` (`low`, `normal`, `high`)}: creates a draft (`POST /me/messages`, with the `X-Hooked` header) and sends it (`POST /me/messages/{id}/send`), which gives back its id, unlike `sendMail`. [`messageId`, `conversationId`]
+- **`reply_to_email`** {`messageId`, `body`, `replyAll` (default false)}: `createReply` (or `createReplyAll`) then `send`, in the email's conversation. [`messageId`, `conversationId`]
+- **`forward_email`** {`messageId`, `to`, `comment`}: `createForward` then `send`, with the attachments. [`messageId`, `conversationId`]
+- **`create_draft`** {`to` (optional), `cc`, `bcc`, `subject`, `body`, `importance`}: saved in Drafts. [`messageId`, `webLink`]
+- **`move_email`** {`messageId`, `folder`: a folder id (`x-options: folders`) or a well-known name such as `archive`, `inbox`, `junkemail`}. [`messageId`]
+- **`delete_email`** {`messageId`}: moves it to Deleted Items, where it can be restored; never a permanent delete. [`messageId`]
+- **`mark_as_read`**, **`mark_as_unread`**, **`flag_email`** {`messageId`}: `PATCH /me/messages/{id}`. [`messageId`]
+- Fails with `Outlook refused the access token` (401), `Outlook refused: reconnect Outlook to allow this action` (403), or `Outlook answered <status>: <Graph's message>`.
+
 ## Adding a connector
 
 1. Write `<service>/<service>.connector.ts` in `server/libs/connectors/src/`, one folder per service: a `Connector` whose `serviceId` and REAction ids match the catalogue.
 2. Add it to the list built in the `ConnectorRegistry` constructor (`connector.registry.ts`). A connector that needs an app secret is a factory (`createDiscordConnector({ botToken })`); the secret goes in `ConnectorSecrets` and `ConnectorsModule`.
-3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (an SVG and a colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes.
+3. Describe the service in the catalogue (`server/apps/api/src/modules/catalog/catalog.data.ts`) if it is not there yet, with its `icon` (a logo and a tile colour, in `catalog.icons.ts`): the clients draw it on the service and on its nodes. Logos are never drawn by hand: add the brand's icon from [selfh.st/icons](https://icon-sets.iconify.design/selfhst/) to `LOGOS` in `catalog.logos.spec.ts` and run `pnpm icons:generate`, which writes it into `catalog.logos.ts`.
 4. For an OAuth service, set `auth` with its provider and scopes, and call `context.accessToken()` in the handlers. A new provider is added to `@app/oauth` (`OAuthProviders`).
-5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route).
+5. For Actions the service pushes, add `listeners` and `push`, and something that receives the events and calls `EventDispatcher.dispatch(serviceId, event)` from `@app/events` (the worker's Discord Gateway connection, the API's webhook route, the worker's Outlook notification reader). Use `push: { kind: 'owner' }` when the events come from the owner's own account, read with their token: `scope` is then their user id. A service that pushes only after Hooked subscribes per account keeps its subscriptions in `push_subscriptions`, and when its webhook must answer fast, queues its notifications in `push_notifications` for a handler run by the worker's `PushNotificationQueue` (Outlook does both, see [worker.md](worker.md#pushed-actions-outlook)).
 6. For a param that refers to something in the user's account (a channel, a folder), give it `x-options` (and `x-options-params` for the params it depends on) in the catalogue, and add the matching provider to the connector's `options`. The web builder then shows a list fed by `GET /services/{serviceId}/options/{optionsId}`: no frontend change, it reads all of this from the catalogue.
 7. Write `<service>/<service>.connector.spec.ts` beside it (or one spec per file, as `discord/` does). Replace `fetch` with a mock (`vi.stubGlobal('fetch', ...)`): tests never call the real service.
 
@@ -258,4 +302,7 @@ Acts in the workflow owner's Gmail account through the [Gmail API](https://devel
 - **GitHub loops through pushes, branches and releases.** What Hooked does in a user's name is marked on issues, pull requests and comments, never on commits, refs or releases: a workflow that writes a file on `push` to the same branch starts itself again.
 - **GitHub deliveries missed while the API was down.** GitHub doesn't retry; they can be redelivered from the App's settings (**Advanced**), or with `POST /app/hook/deliveries/{id}/attempts`.
 - **A user who revokes the App on GitHub.** The connection stays `active` until a call is refused; the `github_app_authorization` webhook could mark it `needs_reauth` at once.
+- **Outlook: emails outside the Inbox.** The subscription watches the Inbox only: emails sorted into another folder by a rule, and sent emails, start nothing. `move_email` lists top-level folders only, though any folder id works.
+- **Outlook: `email_flagged` after 7 days.** Its key is kept 7 days ([worker.md](worker.md#cleanup)): a flagged email that changes again after that (read, moved) starts it a second time.
+- **Outlook: emails missed by Graph.** A notification Graph drops (`missed`) or sends while the API is down for more than 4 hours starts nothing; nothing catches up with the mailbox's history.
 - **Gmail's `new_email` Action.** Gmail only has REActions: a Gmail trigger needs a poller on the account's history.

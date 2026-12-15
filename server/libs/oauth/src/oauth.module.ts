@@ -5,6 +5,7 @@ import { ConnectionsRepository } from './connections.repository.js';
 import { DiscordOAuthClient } from './discord/discord-oauth.client.js';
 import { GitHubOAuthClient } from './github/github-oauth.client.js';
 import { GoogleOAuthClient } from './google/google-oauth.client.js';
+import { MicrosoftOAuthClient } from './microsoft/microsoft-oauth.client.js';
 import { OAuthProviders } from './oauth-providers.js';
 
 /**
@@ -19,6 +20,7 @@ import { OAuthProviders } from './oauth-providers.js';
     GoogleOAuthClient,
     DiscordOAuthClient,
     GitHubOAuthClient,
+    MicrosoftOAuthClient,
     OAuthProviders,
   ],
   exports: [ConnectionsRepository, ConnectionTokens, OAuthProviders],

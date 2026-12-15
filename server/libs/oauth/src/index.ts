@@ -4,6 +4,8 @@ export * from './connections.repository.js';
 export * from './discord/discord-oauth.client.js';
 export * from './github/github-oauth.client.js';
 export * from './google/google-oauth.client.js';
+export * from './microsoft/microsoft-oauth.client.js';
+export * from './microsoft/microsoft.oauth.js';
 export * from './oauth-provider.js';
 export * from './oauth-providers.js';
 export * from './oauth.env.js';

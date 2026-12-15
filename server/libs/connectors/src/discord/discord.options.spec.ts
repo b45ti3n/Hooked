@@ -106,8 +106,10 @@ describe('Discord options', () => {
         { id: '2', name: 'Theirs', owner: false, permissions: '0' },
       ]),
     );
-    await expect(connector.push!.canWatch('1', context)).resolves.toBe(true);
-    await expect(connector.push!.canWatch('2', context)).resolves.toBe(false);
-    await expect(connector.push!.canWatch('3', context)).resolves.toBe(false);
+    const push = connector.push;
+    if (push?.kind !== 'param') throw new Error('Discord routes by server');
+    await expect(push.canWatch('1', context)).resolves.toBe(true);
+    await expect(push.canWatch('2', context)).resolves.toBe(false);
+    await expect(push.canWatch('3', context)).resolves.toBe(false);
   });
 });

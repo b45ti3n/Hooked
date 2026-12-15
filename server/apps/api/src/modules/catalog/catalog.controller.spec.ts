@@ -18,12 +18,13 @@ describe('CatalogController', () => {
     it('returns the catalog with its version, services and operators', () => {
       const catalog = catalogController.getCatalog();
 
-      expect(catalog.version).toBe('1.1.0');
+      expect(catalog.version).toBe('1.2.0');
       expect(catalog.services.map((s) => s.id)).toEqual([
         'timer',
         'discord',
         'github',
         'gmail',
+        'outlook',
       ]);
       expect(catalog.conditionOperators).toHaveLength(9);
     });

@@ -1,8 +1,8 @@
 import type { ServiceIcon as Icon } from '../services';
 
 const sizes = {
-  sm: { tile: 'size-8', image: 'size-4' },
-  md: { tile: 'size-10', image: 'size-5' },
+  sm: { tile: 'size-8', image: 'size-5' },
+  md: { tile: 'size-10', image: 'size-6' },
 };
 
 /**

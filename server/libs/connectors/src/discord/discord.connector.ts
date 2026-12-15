@@ -27,6 +27,7 @@ export function createDiscordConnector({
     auth: { provider: 'discord', scopes: DISCORD_SCOPES },
     listeners: discordListeners,
     push: {
+      kind: 'param',
       scopeParam: 'guildId',
       canWatch: async (guildId, context) =>
         can(

@@ -169,7 +169,8 @@ The email is counted trimmed and in lower case, as it is stored. Past a limit, t
 | GET | `/runs` | Bearer | ✓ | Run history, all workflows or one |
 | GET | `/runs/{runId}` | Bearer | ✓ | One run with the result of each node |
 | **Infrastructure** | | | | |
-| POST | `/webhooks/{serviceId}` | Signature | | Push events from services that support webhooks |
+| POST | `/webhooks/github` | Signature | | GitHub's webhooks |
+| POST | `/webhooks/outlook` | `clientState` | | Microsoft Graph's notifications for Outlook |
 | GET | `/api/health/live` | Public | | The process is up (SYS-HEALTH) |
 | GET | `/api/health/ready` | Public | | The server can serve requests (SYS-HEALTH) |
 
@@ -457,7 +458,7 @@ The machine-readable description of what the server offers. The clients build th
       "id": "gmail",
       "name": "Gmail",
       "description": "Google's email service.",
-      "icon": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"52 42 88 66\">…</svg>", "color": "#ea4335" },
+      "icon": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">…</svg>", "color": "#ffffff" },
       "auth": { "type": "oauth2", "provider": "google" },
       "actions": [
         {
@@ -528,7 +529,7 @@ The machine-readable description of what the server offers. The clients build th
 
 | Field | Meaning |
 |---|---|
-| `icon.svg` | The service's logo: a standalone SVG document, with its `xmlns`, colours included. Clients show it as an image (`<img src="data:image/svg+xml,…">` on the web), never inline in the page, so it can't run anything. Declared in `server/apps/api/src/modules/catalog/catalog.icons.ts` |
+| `icon.svg` | The service's logo: a standalone SVG document, with its `xmlns`, colours included. Clients show it as an image (`<img src="data:image/svg+xml,…">` on the web), never inline in the page, so it can't run anything. The brand's own logo, from [selfh.st/icons](https://selfh.st/icons) (CC BY 4.0), generated into `server/apps/api/src/modules/catalog/catalog.logos.ts` |
 | `icon.color` | `#rrggbb`: the colour of the tile behind the logo |
 | `auth.type` | `oauth2`: the user must connect the service ([section 7](#7-services-of-the-user)). `none`: subscribing is enough |
 | `detection` | `polling` or `webhook`: how the hook detects the Action. `webhook` means the service pushes the event as it happens (Discord's Gateway), with no polling. Shown to the user ("checked every 5 minutes", "instant") |
@@ -957,17 +958,26 @@ The run, with the same fields as in the list, the trigger payload and the result
 
 ## 10. Infrastructure
 
-### `POST /webhooks/{serviceId}` — signed by the service
+### `POST /webhooks/github` — signed by GitHub
 
-For services that push events instead of being polled: GitHub, whose App sends the webhooks of every repository it is installed on here (`serviceId` = `github`). Public: the service's signature authenticates the call, not a token.
+The Hooked GitHub App sends the webhooks of every repository it is installed on here. Public: GitHub's signature authenticates the call, not a token. Each service that pushes over HTTP has its own route under `/webhooks`; a path naming no such service answers `404`.
 
 1. The body is read as raw bytes, up to 25 MB (GitHub's limit; the other routes keep the JSON parser's 100 kB), and checked against `X-Hub-Signature-256`, the HMAC-SHA256 of the body with `GITHUB_WEBHOOK_SECRET`, before it is parsed.
 2. The delivery (`X-GitHub-Event`) becomes events for the workflows whose trigger listens to it in its repository, and whose owner may see that repository ([connectors.md](connectors.md#github)).
 3. Each event is recorded in `hook_events` under `delivery:<X-GitHub-Delivery>` (so a redelivery is ignored), and its runs are queued. The runs happen in the worker.
 
-`202 { "queued": 1 }`: how many runs the delivery started (`0` for a `ping`, a delivery no workflow listens to, or one already received). `400 bad_request` without `X-GitHub-Event` or `X-GitHub-Delivery`, or for a body that isn't JSON (the webhook's content type must be `application/json`); `401 invalid_signature` if the signature is missing or wrong; `404` if the service sends no webhooks; `413 payload_too_large` over 25 MB.
+`202 { "queued": 1 }`: how many runs the delivery started (`0` for a `ping`, a delivery no workflow listens to, or one already received). `400 bad_request` without `X-GitHub-Event` or `X-GitHub-Delivery`, or for a body that isn't JSON (the webhook's content type must be `application/json`); `401 invalid_signature` if the signature is missing or wrong; `413 payload_too_large` over 25 MB.
 
 Discord doesn't use this route: it pushes its events over its Gateway, a websocket the worker opens ([worker.md](worker.md#pushed-actions-discord)).
+
+### `POST /webhooks/outlook` — called by Microsoft Graph
+
+Graph's [change notifications](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks) for Outlook: an email of a watched Inbox was created or updated. Public; each notification is authenticated by the `clientState` secret of its subscription, which only Graph and Hooked know ([worker.md](worker.md#pushed-actions-outlook)).
+
+- With `?validationToken=…` (Graph checking the URL when a subscription is created): `200`, the token as `text/plain`, with `X-Content-Type-Options: nosniff`. `400 bad_request` over 2,048 characters.
+- Otherwise, a body `{ "value": [ … ] }` of change notifications (`subscriptionId`, `clientState`, `changeType`, `resource`, `resourceData.id`) or lifecycle notifications (`lifecycleEvent`). Each change of a known subscription is queued in `push_notifications` for the worker; nothing calls Graph during the request, which Graph wants answered within 3 seconds.
+
+`202 { "accepted": 1 }`: how many email notifications were queued (`0` for unknown subscriptions, `deleted` changes, and lifecycle notifications). `400 bad_request` for a body that isn't a Graph notification; `401 invalid_signature` when a notification of a known subscription has a missing or wrong `clientState` (nothing of the delivery is kept); `413 payload_too_large` over 25 MB.
 
 ### `GET /api/health/live` and `GET /api/health/ready` (SYS-HEALTH)
 

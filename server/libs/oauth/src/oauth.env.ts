@@ -30,6 +30,21 @@ export const oauthEnvShape = {
   GITHUB_APP_SLUG: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, {
     message: 'GITHUB_APP_SLUG must be the slug of the GitHub App',
   }),
+  /** The Microsoft Entra app registration (its Application ID), used to connect Outlook. */
+  MICROSOFT_CLIENT_ID: z.string().min(1),
+  /** A client secret of that app registration. */
+  MICROSOFT_CLIENT_SECRET: z.string().min(1),
+  /**
+   * Who may connect: `common` (work, school and personal Microsoft accounts), `consumers`,
+   * `organizations`, or one tenant's id or domain. Must match the app's supported account
+   * types.
+   */
+  MICROSOFT_TENANT: z
+    .string()
+    .regex(/^[A-Za-z0-9.-]+$/, {
+      message: 'MICROSOFT_TENANT must be common, a tenant id or a domain',
+    })
+    .default('common'),
 };
 
 const oauthEnvSchema = z.object(oauthEnvShape);

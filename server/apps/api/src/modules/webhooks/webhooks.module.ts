@@ -1,11 +1,13 @@
 import { EventsModule } from '@app/events';
 import { Module } from '@nestjs/common';
+import { GitHubWebhooksService } from './github-webhooks.service.js';
+import { OutlookWebhooksService } from './outlook-webhooks.service.js';
+import { PushRepository } from './push.repository.js';
 import { WebhooksController } from './webhooks.controller.js';
-import { WebhooksService } from './webhooks.service.js';
 
 @Module({
   imports: [EventsModule],
   controllers: [WebhooksController],
-  providers: [WebhooksService],
+  providers: [GitHubWebhooksService, OutlookWebhooksService, PushRepository],
 })
 export class WebhooksModule {}

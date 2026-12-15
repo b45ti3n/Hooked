@@ -441,6 +441,7 @@ describe('ServicesService', () => {
             connectedAt,
           },
         },
+        { id: 'outlook', subscribed: false, connection: null },
       ]);
       expect(connections.listForUser).toHaveBeenCalledWith('user-1');
     });

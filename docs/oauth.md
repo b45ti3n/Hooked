@@ -1,6 +1,6 @@
 # Connecting services with OAuth2
 
-How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google), Discord and GitHub are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
+How a user connects a service that needs their account, how the server stores the tokens, and how it keeps them working. Gmail (Google), Discord, GitHub and Outlook (Microsoft) are connected this way. The HTTP contract is in [api.md, section 7](api.md#7-services-of-the-user).
 
 Code:
 - `server/apps/api/src/services/`: the routes (`GET /services`, authorize, callback, disconnect) and the `oauth_flows`.
@@ -12,7 +12,7 @@ Nothing in the routes names a service. For `{serviceId}`:
 
 1. The **catalogue** says whether the service needs a connection (`auth.type = oauth2`). An unknown service is `404`; one with `auth.type = none` is `409 no_auth_needed`.
 2. The service's **connector** says who issues the tokens and which scopes its REActions need (`auth: { provider: 'google', scopes: [...] }`, see [connectors.md](connectors.md#contract)).
-3. The **provider** (`OAuthProviders.get(provider)`: `GoogleOAuthClient`, `DiscordOAuthClient`, `GitHubOAuthClient`) builds the consent URL, exchanges the code, refreshes, reads an account label and revokes. It adds its own identity scopes (`openid`, `userinfo.email` for Google, `identify` for Discord, none for GitHub) to read the label. A provider may also have a `setupUrl`: where the web client goes after connecting, when something is left to do at the provider (installing the GitHub App).
+3. The **provider** (`OAuthProviders.get(provider)`: `GoogleOAuthClient`, `DiscordOAuthClient`, `GitHubOAuthClient`, `MicrosoftOAuthClient`) builds the consent URL, exchanges the code, refreshes, reads an account label and revokes. It adds its own identity scopes (`openid`, `userinfo.email` for Google, `identify` for Discord, none for GitHub, `openid`, `email`, `offline_access`, `User.Read` for Microsoft) to read the label. A provider may also have a `setupUrl`: where the web client goes after connecting, when something is left to do at the provider (installing the GitHub App).
 
 So connecting another Google service is a connector with `auth`, and a catalogue entry. Another provider is a class implementing `OAuthProvider`, added to `OAuthProviders`.
 
@@ -94,7 +94,7 @@ Storing a refreshed token and setting `needs_reauth` only happen if the connecti
 
 ## Disconnecting
 
-`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant, giving it both tokens: Google and Discord revoke the refresh token, or the access token when there is none (for Google, `POST https://oauth2.googleapis.com/revoke`); GitHub takes only an access token. Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since Hooked no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
+`DELETE /services/{serviceId}/connection` deletes the connection, then asks the provider to revoke the grant, giving it both tokens: Google and Discord revoke the refresh token, or the access token when there is none (for Google, `POST https://oauth2.googleapis.com/revoke`); GitHub takes only an access token; Microsoft has no revoke endpoint, so nothing is called ([below](#setting-up-microsoft)). Revoking is best effort: when the provider fails, the failure is logged and the user is still disconnected, since Hooked no longer has the tokens. The subscription stays, with no connection, and the workflows that use the service are blocked until it is connected again.
 
 ## Setting up Google
 
@@ -140,6 +140,37 @@ How it differs from Google:
 - **The user's token is only for permissions.** It reads which servers the user is in and their permissions (`GET /users/@me/guilds`), to check that they manage the server a workflow acts in. Everything else uses the bot token, which isn't a user's and isn't stored in the database.
 - Access tokens last 7 days and are refreshed like Google's. `prompt=consent` shows the consent page each time, so reconnecting can choose another server.
 - Revoking (`POST https://discord.com/api/oauth2/token/revoke`) ends the user's tokens; it does not remove the bot from their servers. They kick it in Discord.
+
+## Setting up Microsoft
+
+One Microsoft Entra app registration serves the whole team, for Outlook.
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to **App registrations** → **New registration**. The registration lives in a Microsoft Entra tenant (a directory), so sign in with an account that has one:
+   - a work or school account whose tenant lets users register applications;
+   - or a personal account with an Azure subscription: signing up for [Azure](https://azure.microsoft.com/free) (or Azure for Students) creates a tenant, *Default Directory*. Sign in to the admin center, then pick that directory (⚙ **Settings** → **Directories + subscriptions**).
+
+   A personal account without a tenant is refused at sign-in ("Selected user account does not exist in tenant 'Microsoft Services'…"). This is about the admin center only: once registered as below, the app lets anyone sign in to Outlook with a personal account too.
+
+   In the registration form:
+   - **Supported account types**: *Accounts in any organizational directory and personal Microsoft accounts*, to match `MICROSOFT_TENANT=common`. A narrower choice needs the matching tenant (`organizations`, `consumers`, or the tenant id).
+   - **Redirect URI**: platform **Web**, `http://localhost:8080/api/v1/services/outlook/connection/callback` (`<API_URL>/api/v1/services/outlook/connection/callback`). Microsoft accepts `http` only for `localhost`.
+2. **Certificates & secrets** → **New client secret**: copy its **Value** (shown once). Secrets expire (24 months at most): note the date.
+3. **API permissions** → **Microsoft Graph** → **Delegated**: `openid`, `email`, `offline_access`, `User.Read`, `Mail.ReadWrite`, `Mail.Send`. None needs an admin's consent; a work or school tenant may still require it by policy.
+4. Fill `.env`:
+
+| Variable | Value |
+|---|---|
+| `MICROSOFT_CLIENT_ID` | **Application (client) ID** of the overview page |
+| `MICROSOFT_CLIENT_SECRET` | From step 2. Share it privately, never in the repository |
+| `MICROSOFT_TENANT` | `common` by default; see step 1 |
+| `OUTLOOK_NOTIFICATION_URL` | Worker only, optional: where Graph sends the notifications that start the Outlook Actions, `https://<public host>/api/v1/webhooks/outlook`. Graph only calls public HTTPS URLs: locally, a tunnel to the API (`ngrok http 8080`, `cloudflared tunnel --url http://localhost:8080`), not a relay like smee.io, which answers Graph itself and so fails the `validationToken` check; in production, set by `deploy/docker-compose.yml`. Unset, the REActions work and the Actions never start |
+
+How it differs from Google:
+
+- **Scopes come back in any form.** Microsoft may give them as full URIs (`https://graph.microsoft.com/Mail.Send`) or short names, in any case. `MicrosoftOAuthClient` writes them short and in lower case (`mail.send`), as the connector names them, so the "missing scopes" check compares like with like.
+- **Every refresh returns a new refresh token**, which replaces the stored one. Without activity for 90 days, the refresh token expires and the connection becomes `needs_reauth`.
+- **No revoke endpoint.** Microsoft can't revoke one app's grant (only sign the user out everywhere). Disconnecting deletes the tokens, so Hooked can no longer act; the user removes Hooked from their account's app permissions (`https://account.live.com/consent/Manage` for a personal account, `https://myapps.microsoft.com` for a work one). The Graph subscription of the mailbox stays until it ends, within 3 days; its notifications are ignored.
+- `prompt=select_account`: reconnecting can choose another account.
 
 ## Setting up GitHub
 
@@ -191,11 +222,12 @@ Unit tests replace Google with a fake (`fetch` stub or fake client) and the repo
 - `google-oauth.client.spec.ts`: consent URL, refresh and code exchange requests, account email, revoke, Google's error code.
 - `discord-oauth.client.spec.ts`: the same for Discord, with the bot's scopes and permissions in the consent URL.
 - `github-oauth.client.spec.ts`: the same for GitHub: errors sent with `200`, `bad_refresh_token`, tokens that never expire, revoking with an expired access token, and the installation page.
+- `microsoft-oauth.client.spec.ts`: the same for Microsoft: the tenant in the URLs, scopes normalized, the rotating refresh token, the account's address or sign-in name, and a revoke that calls nothing.
 - `services.service.spec.ts`: authorize, every callback outcome above, the redirect to install the GitHub App (web only, skipped when the check fails), the services list, and disconnecting.
 - `apps/api/test/services.e2e-spec.ts`: the routes on the test database, with Google's revoke endpoint replaced.
 - `connection-tokens.spec.ts`: every refresh case above.
 
 ## Not covered yet
 
-- Other providers: Google, Discord and GitHub are the only ones.
+- Other providers: Google, Discord, GitHub and Microsoft are the only ones.
 - Deleting expired `oauth_flows` rows that were never used.

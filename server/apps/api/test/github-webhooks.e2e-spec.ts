@@ -7,7 +7,7 @@ import { createTestApp, type TestApp } from './test-app.js';
 const PATH = '/api/v1/webhooks/github';
 const REPO_API = 'https://api.github.com/repos/octo-org/website';
 
-describe('Webhooks (e2e)', () => {
+describe('GitHub webhooks (e2e)', () => {
   let t: TestApp;
   const fetchMock = vi.fn();
   const secret = () => process.env.GITHUB_WEBHOOK_SECRET!;
@@ -136,7 +136,7 @@ describe('Webhooks (e2e)', () => {
       deliveryId: 'delivery-1',
     }).expect(202);
     expect(response.body).toEqual({ queued: 1 });
-    expectToMatchContract(response, 'post', '/api/v1/webhooks/{serviceId}');
+    expectToMatchContract(response, 'post', '/api/v1/webhooks/github');
 
     const runs = await runsOf(workflowId);
     expect(runs).toHaveLength(1);

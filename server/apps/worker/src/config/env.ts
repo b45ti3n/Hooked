@@ -14,6 +14,15 @@ const envSchema = z.object({
    * Actions. Only one worker holds it at a time; the e2e tests switch it off.
    */
   DISCORD_GATEWAY_ENABLED: z.stringbool().default(true),
+  /**
+   * Where Microsoft Graph sends the Outlook change notifications: the API's
+   * `/api/v1/webhooks/outlook`, at a public HTTPS address (Graph refuses anything else).
+   * Unset: the worker subscribes to no mailbox, and the Outlook Actions never start.
+   */
+  OUTLOOK_NOTIFICATION_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url({ protocol: /^https$/ }).optional(),
+  ),
   /** The tokens of connected services, to act in the users' accounts. */
   ...oauthEnvShape,
 });

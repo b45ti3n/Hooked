@@ -31,6 +31,8 @@ describe('OpenAPI description', () => {
     vi.stubEnv('GITHUB_CLIENT_SECRET', 'openapi-github-client-secret');
     vi.stubEnv('GITHUB_APP_SLUG', 'openapi-area');
     vi.stubEnv('GITHUB_WEBHOOK_SECRET', 'openapi-github-webhook-secret');
+    vi.stubEnv('MICROSOFT_CLIENT_ID', 'openapi-microsoft-client-id');
+    vi.stubEnv('MICROSOFT_CLIENT_SECRET', 'openapi-microsoft-client-secret');
     vi.stubEnv('WEB_URL', 'http://localhost:8081');
     vi.stubEnv('MAIL_FROM', 'Hooked <no-reply@localhost>');
     vi.stubEnv('SMTP_URL', undefined);

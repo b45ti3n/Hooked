@@ -15,6 +15,8 @@ const valid = {
   GITHUB_CLIENT_SECRET: 'github-client-secret',
   GITHUB_APP_SLUG: 'area-app',
   GITHUB_WEBHOOK_SECRET: 'a-webhook-secret-of-some-length',
+  MICROSOFT_CLIENT_ID: 'microsoft-client-id',
+  MICROSOFT_CLIENT_SECRET: 'microsoft-client-secret',
 };
 
 describe('validateEnv', () => {

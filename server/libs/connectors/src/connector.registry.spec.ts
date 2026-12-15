@@ -43,7 +43,10 @@ describe('ConnectorRegistry', () => {
     expect(() => registry.getListener('timer', 'schedule')).toThrow(
       'The service timer has no pushed action schedule',
     );
-    expect(registry.getPushSource('discord').scopeParam).toBe('guildId');
+    expect(registry.getPushSource('discord')).toMatchObject({
+      kind: 'param',
+      scopeParam: 'guildId',
+    });
     expect(() => registry.getPushSource('timer')).toThrow(
       'The service timer pushes no events',
     );

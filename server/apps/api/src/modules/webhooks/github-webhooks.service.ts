@@ -17,11 +17,11 @@ export interface GitHubDelivery {
 }
 
 /**
- * Receives the events services push to Hooked over HTTP. Only GitHub for now: the Hooked
- * GitHub App sends the webhooks of every repository it is installed on to one URL.
+ * Receives GitHub's webhooks: the Hooked GitHub App sends those of every repository it is
+ * installed on to one URL, signed with one secret.
  */
 @Injectable()
-export class WebhooksService {
+export class GitHubWebhooksService {
   private readonly secret: string;
   private readonly appSlug: string;
 
@@ -38,11 +38,9 @@ export class WebhooksService {
    * and queued, for the worker to run. Returns how many runs it started.
    */
   async receive(
-    serviceId: string,
     delivery: GitHubDelivery,
     body: Buffer | undefined,
   ): Promise<number> {
-    if (serviceId !== 'github') throw ApiError.notFound();
     if (!body || !isSignedByGitHub(this.secret, body, delivery.signature)) {
       throw new ApiError(
         401,

@@ -73,6 +73,7 @@ Accounts use an email and password with email confirmation. Services are connect
 | **Discord** | OAuth 2.0 and the Hooked bot | 11: messages, reactions, members, slash commands, buttons, voice | 9: send messages and DMs, edit, delete, pin, react, kick, ban, timeout |
 | **GitHub** | GitHub App (OAuth 2.0 and webhooks) | 25: pushes, branches, pull requests, reviews, issues, comments, releases, workflow runs, security alerts… | 20: issues, comments, labels, pull requests, merges, branches, files, releases, workflow dispatch, repositories, gists… |
 | **Gmail** | OAuth 2.0 with Google | | 2: send an email, reply to an email |
+| **Outlook** | OAuth 2.0 with Microsoft, and Microsoft Graph change notifications | 2: new email, email flagged | 9: send, reply, forward, draft, move, delete, mark as read or unread, flag |
 
 New services show up in the clients on their own: both read them from the server's catalogue. The full list of Actions and REActions, with their parameters and outputs, is in [docs/connectors.md](docs/connectors.md#connectors).
 
@@ -197,8 +198,7 @@ docker compose up -d postgres mailpit
 ```bash
 pnpm install
 pnpm db:migrate      # apply the migrations
-pnpm dev:api         # API on http://localhost:8080, with hot reload
-pnpm dev:worker      # worker, in another terminal
+pnpm dev             # API on http://localhost:8080 and worker, with hot reload
 ```
 
 After changing the schema in `libs/database/src/schema/`, generate a migration with `pnpm db:generate` (see [docs/data-model.md](docs/data-model.md#changing-the-schema)).

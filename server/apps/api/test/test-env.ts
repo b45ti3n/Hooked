@@ -37,6 +37,8 @@ export function loadTestEnv(): string {
   process.env.GITHUB_CLIENT_SECRET ??= 'test-github-client-secret';
   process.env.GITHUB_APP_SLUG ??= 'area-test';
   process.env.GITHUB_WEBHOOK_SECRET ??= 'test-github-webhook-secret';
+  process.env.MICROSOFT_CLIENT_ID ??= 'test-microsoft-client-id';
+  process.env.MICROSOFT_CLIENT_SECRET ??= 'test-microsoft-client-secret';
   process.env.DISCORD_GATEWAY_ENABLED = 'false';
   return url;
 }
