@@ -50,6 +50,7 @@ The server reads the repository's root `.env`, which Docker Compose and the web 
 | `pnpm test:cov` | Unit tests with coverage |
 | `pnpm test:e2e` | End-to-end tests against the database in `TEST_DATABASE_URL` |
 | `pnpm db:migrate` | Apply the migrations |
+| `pnpm icons:generate` | Regenerate the services' brand logos (`catalog.logos.ts`) from selfh.st/icons |
 | `pnpm db:generate` | Write a migration after a change in `libs/database/src/schema/` |
 | `pnpm openapi:generate` | Rewrite `openapi.json` from the code |
 

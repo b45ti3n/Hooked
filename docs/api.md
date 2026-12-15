@@ -458,7 +458,7 @@ The machine-readable description of what the server offers. The clients build th
       "id": "gmail",
       "name": "Gmail",
       "description": "Google's email service.",
-      "icon": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"52 42 88 66\">…</svg>", "color": "#ea4335" },
+      "icon": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\">…</svg>", "color": "#ffffff" },
       "auth": { "type": "oauth2", "provider": "google" },
       "actions": [
         {
@@ -529,7 +529,7 @@ The machine-readable description of what the server offers. The clients build th
 
 | Field | Meaning |
 |---|---|
-| `icon.svg` | The service's logo: a standalone SVG document, with its `xmlns`, colours included. Clients show it as an image (`<img src="data:image/svg+xml,…">` on the web), never inline in the page, so it can't run anything. Declared in `server/apps/api/src/modules/catalog/catalog.icons.ts` |
+| `icon.svg` | The service's logo: a standalone SVG document, with its `xmlns`, colours included. Clients show it as an image (`<img src="data:image/svg+xml,…">` on the web), never inline in the page, so it can't run anything. The brand's own logo, from [selfh.st/icons](https://selfh.st/icons) (CC BY 4.0), generated into `server/apps/api/src/modules/catalog/catalog.logos.ts` |
 | `icon.color` | `#rrggbb`: the colour of the tile behind the logo |
 | `auth.type` | `oauth2`: the user must connect the service ([section 7](#7-services-of-the-user)). `none`: subscribing is enough |
 | `detection` | `polling` or `webhook`: how the hook detects the Action. `webhook` means the service pushes the event as it happens (Discord's Gateway), with no polling. Shown to the user ("checked every 5 minutes", "instant") |

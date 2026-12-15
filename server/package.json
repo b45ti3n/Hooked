@@ -25,6 +25,7 @@
     "test:cov": "vitest run --coverage",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "openapi:generate": "vitest run apps/api/src/openapi.spec.ts --update",
+    "icons:generate": "vitest run apps/api/src/modules/catalog/catalog.logos.spec.ts --update",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
@@ -57,6 +58,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@iconify-json/selfhst": "^1.2.39",
+    "@iconify/utils": "^3.1.8",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
